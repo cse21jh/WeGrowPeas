@@ -1,5 +1,4 @@
-using System.Collections;
-using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 
@@ -9,26 +8,30 @@ public class Shovel : MonoBehaviour, IPointerDownHandler
     [SerializeField] private Grid grid;
     [SerializeField] protected EconomyManager economyManager;
     [SerializeField] private RectTransform shovelRectTransform;
+    [SerializeField] private TMP_FontAsset digFont;
+    [SerializeField] private Material digMaterial;
+    [SerializeField] private Sprite digCoin;
 
-    
-
-    private bool isDragging = false;
-
+    private bool isDragging;
+    private bool previousCursorVisible;
     private Vector2 initialPos;
+    private Vector2 initialSize;
+    private ShovelTargetGraphic targetGraphic;
 
     public bool IsEnabled { get; set; } = true;
     internal RectTransform HandleRect => shovelRectTransform;
+    private bool CanUse => IsEnabled && GameManager.Instance?.Tutorial?.CanUseShovel != false
+                           && (ClickRouter.Instance == null || !ClickRouter.Instance.IsBlockedByUI);
 
-    // Start is called before the first frame update
     void Start()
     {
-        initialPos = shovelRectTransform.localPosition;
+        initialPos = shovelRectTransform.anchoredPosition;
+        initialSize = shovelRectTransform.sizeDelta;
     }
 
-    // Update is called once per frame
     void Update()
     {
-        if (GameManager.Instance?.Tutorial?.CanUseShovel == false)
+        if (!CanUse)
         {
             if (isDragging) ResetShovel();
             return;
@@ -36,86 +39,69 @@ public class Shovel : MonoBehaviour, IPointerDownHandler
 
         if (GameInput.GetDown(GameAction.Shovel))
         {
-
-            if (!isDragging)
-            {
-                grid.isDraggingShovel = true;
-                isDragging = true;
-                grid.Upgrades.ShowAllPriceSign();
-                UpdatePosition();
-            }
-            else
-            {
-                ResetShovel();
-            }
+            if (isDragging) ResetShovel();
+            else PickUp();
         }
 
-        if (isDragging)
-        {
-            if(!IsEnabled)
-            {
-                ResetShovel();
-                return;
-            }
-            UpdatePosition();
-        }        
+        if (isDragging) UpdateDrag(Input.mousePosition);
     }
+
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (!IsEnabled || GameManager.Instance?.Tutorial?.CanUseShovel == false) return;
+        if (!CanUse) return;
 
-        if (isDragging) // 삽을 들고 있는 경우
-        {
-            TryDestroyUnderMouse(); // 뭔가 팔거나 삽을 처음 위치로 이동
-        }
-        else // 삽 들기 시작
-        {
-            grid.isDraggingShovel = true;
-            isDragging = true;
-            grid.Upgrades.ShowAllPriceSign();
-            UpdatePosition();
-        }
-    }
-
-    /*
-    public void OnDrag(PointerEventData eventData)
-    {
-        if (!IsEnabled)
-        {
-            grid.Upgrades.HideAllPriceSign();
-            return;
-        }
+        Vector2 point = eventData?.position ?? (Vector2)Input.mousePosition;
         if (isDragging)
         {
-            UpdatePosition(eventData);
+            TryDestroyUnderMouse(point);
+        }
+        else
+        {
+            PickUp();
+            UpdateDrag(point);
         }
     }
 
-    private void UpdatePosition(PointerEventData eventData)
+    private void PickUp()
     {
-        Vector2 localPos;
-        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvas.transform as RectTransform,
-            eventData.position,
-            canvas.worldCamera,
-            out localPos))
-        {
-            shovelRectTransform.localPosition = localPos;
-        }
+        isDragging = grid.isDraggingShovel = true;
+        grid.Upgrades.ShowAllPriceSign();
+        // 삽날의 피벗을 클릭 지점으로 쓰고, 들고 있는 동안에만 아이콘을 줄인다.
+        shovelRectTransform.sizeDelta = Vector2.one * 52f;
+        previousCursorVisible = Cursor.visible;
+        if (CursorManager.Instance != null) CursorManager.Instance.SetToolCursorActive(true);
+        else Cursor.visible = false;
     }
-    */
 
-    private void UpdatePosition()
+    private void UpdateDrag(Vector2 point)
     {
-        Vector2 localPos;
+        var uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
         if (RectTransformUtility.ScreenPointToLocalPointInRectangle(
-            canvas.transform as RectTransform,
-            Input.mousePosition,
-            canvas.worldCamera,
-            out localPos))
+            (RectTransform)canvas.transform, point, uiCamera, out var localPos))
         {
             shovelRectTransform.localPosition = localPos;
         }
+
+        var camera = Camera.main;
+        var plant = FindPlant(camera, point, out var hit);
+        if (plant == null)
+        {
+            if (targetGraphic != null) targetGraphic.Hide();
+            return;
+        }
+
+        if (targetGraphic == null)
+            targetGraphic = ShovelTargetGraphic.Create(shovelRectTransform, digFont, digMaterial, digCoin);
+        targetGraphic.Show(plant, hit.bounds, camera, uiCamera);
+    }
+
+    // 미리보기와 실제 클릭 모두 맨 앞에 맞은 콜라이더를 기준으로 판정한다.
+    private static Plant FindPlant(Camera camera, Vector2 point, out Collider hit)
+    {
+        hit = null;
+        if (camera == null || !Physics.Raycast(camera.ScreenPointToRay(point), out RaycastHit result)) return null;
+        hit = result.collider;
+        return hit.TryGetComponent<Plant>(out var plant) && !plant.isDying ? plant : null;
     }
 
     /// <summary>식물을 판다. 페트병이 막으면 페트병만 사라진다.</summary>
@@ -151,25 +137,21 @@ public class Shovel : MonoBehaviour, IPointerDownHandler
         }
     }
 
-    private void TryDestroyUnderMouse()
+    private void TryDestroyUnderMouse(Vector2 point)
     {
-        if (GameManager.Instance?.Tutorial?.CanUseShovel == false) return;
-        Ray ray = Camera.main.ScreenPointToRay( Input.mousePosition );
-
-        if(Physics.Raycast(ray, out RaycastHit hit))
+        var plant = FindPlant(Camera.main, point, out var hit);
+        if (hit != null)
         {
-            Debug.Log($"[Shovel] Raycast Hit: {hit.collider.gameObject.name}");
-
             // 1) 식물 제거
-            Plant plant = hit.collider.GetComponent<Plant>();
-            if (plant != null && !plant.isDying)
+            if (plant != null)
             {
+                if (targetGraphic != null) targetGraphic.Hide();
                 Sell(plant);
                 return;
             }
 
             // 2) 비료 마커 제거
-            FertilizerMarker fertMarker = hit.collider.GetComponent<FertilizerMarker>();
+            FertilizerMarker fertMarker = hit.GetComponent<FertilizerMarker>();
             if (fertMarker != null && fertMarker.IsOn)
             {
                 SoundManager.Instance.PlayEffect(SoundIds.Shovel);
@@ -183,7 +165,7 @@ public class Shovel : MonoBehaviour, IPointerDownHandler
 
             // 3) 황금 비료 제거
             // 토양에서 위치를 가져와서 황금 비료가 있는지 확인
-            Soil soil = hit.collider.GetComponent<Soil>();
+            Soil soil = hit.GetComponent<Soil>();
             if (soil != null)
             {
                 int idx = soil.GridIndex;
@@ -207,8 +189,25 @@ public class Shovel : MonoBehaviour, IPointerDownHandler
     private void ResetShovel()
     {
         isDragging = false;
-        grid.Upgrades.HideAllPriceSign();
-        grid.isDraggingShovel = false;
-        shovelRectTransform.localPosition = initialPos;
+        if (targetGraphic != null) targetGraphic.Hide();
+        if (CursorManager.Instance != null) CursorManager.Instance.SetToolCursorActive(false);
+        else Cursor.visible = previousCursorVisible;
+        if (grid != null)
+        {
+            grid.isDraggingShovel = false;
+            grid.Upgrades.HideAllPriceSign();
+        }
+        shovelRectTransform.anchoredPosition = initialPos;
+        shovelRectTransform.sizeDelta = initialSize;
+    }
+
+    private void OnDisable()
+    {
+        if (isDragging) ResetShovel();
+    }
+
+    private void OnDestroy()
+    {
+        if (targetGraphic != null) targetGraphic.Dispose();
     }
 }

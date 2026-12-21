@@ -425,15 +425,15 @@ public class BreedingController : MonoBehaviour
     }
     public void MoveBreedButton(Vector3 pos)
     {
-        RectTransform canvasRect = breedButton.GetComponentInParent<Canvas>().transform as RectTransform;
-        Vector3 targetWorldPos = new Vector3(1, 0, 0) + pos;
-        Vector2 screenPoint = Camera.main.WorldToScreenPoint(targetWorldPos);
-
-        // 캔버스에 설정된 카메라(renderCamera)를 사용해야 함
-        Camera uiCamera = breedButton.GetComponentInParent<Canvas>().worldCamera;
-
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screenPoint, uiCamera, out Vector2 localPoint);
-        breedButton.GetComponent<RectTransform>().anchoredPosition = localPoint;
+        if (breedButtonPlant == null) return;
+        if (breedButtonPlant.TryGetComponent(out Collider body)) pos = body.bounds.center;
+        var button = BreedButtonRect;
+        var parent = (RectTransform)button.parent;
+        var canvas = button.GetComponentInParent<Canvas>().rootCanvas;
+        var uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Vector2 screen = Camera.main.WorldToScreenPoint(pos);
+        if (RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screen, uiCamera, out var point))
+            button.localPosition = FenceUIManager.Instance.BreedButtonPosition(point, parent.rect, button.rect.width);
     }
     public void CheckBreedButtonBeforeDie(GameObject plant)
     {

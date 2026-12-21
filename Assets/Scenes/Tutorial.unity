@@ -3777,7 +3777,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5176143406133236744, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_LocalScale.x
@@ -22380,7 +22380,7 @@ RectTransform:
   m_GameObject: {fileID: 288336674}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1518370506}
@@ -22389,7 +22389,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -79.99997, y: -30}
+  m_AnchoredPosition: {x: -65, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &288336676
@@ -22436,7 +22436,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -25788,7 +25788,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 2155654975598431626, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_Material
@@ -29149,7 +29149,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5176143406133236744, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_LocalScale.x
@@ -29794,7 +29794,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!114 &514293545
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -29954,14 +29954,14 @@ RectTransform:
   m_GameObject: {fileID: 516381530}
   m_LocalRotation: {x: -0, y: -0, z: -0.13986434, w: 0.9901707}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.75, y: 0.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1205389965510942847}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: -16.08}
   m_AnchorMin: {x: 0, y: 0}
   m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 36.900024, y: 39.599976}
+  m_AnchoredPosition: {x: 28.925, y: 30.95}
   m_SizeDelta: {x: 80, y: 80}
   m_Pivot: {x: 0.48, y: 0.10771911}
 --- !u!114 &516381532
@@ -30008,7 +30008,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.05
+  hoverScale: 0.825
   enableShake: 1
   shakeStrength: 0.5
   animationDuration: 0.2
@@ -30031,6 +30031,9 @@ MonoBehaviour:
   grid: {fileID: 1880775742}
   economyManager: {fileID: 1891974902}
   shovelRectTransform: {fileID: 516381531}
+  digFont: {fileID: 11400000, guid: 218aa7f17923902488904d7cc63d14e6, type: 2}
+  digMaterial: {fileID: 2100000, guid: a419b817d7334bc78419b5c721414e5f, type: 2}
+  digCoin: {fileID: 21300000, guid: c1d3da21209cadf4b9f75bb4b7028cc2, type: 3}
 --- !u!114 &516381535
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -49553,7 +49556,7 @@ RectTransform:
   m_GameObject: {fileID: 674299057}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1906291326}
@@ -49562,7 +49565,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -30, y: -30}
+  m_AnchoredPosition: {x: -25, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &674299059
@@ -49609,7 +49612,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -56125,7 +56128,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5176143406133236744, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_LocalScale.x
@@ -66695,7 +66698,7 @@ RectTransform:
   m_GameObject: {fileID: 925836446}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 231808220}
@@ -66704,7 +66707,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -79.99997, y: -30}
+  m_AnchoredPosition: {x: -65, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &925836448
@@ -66751,7 +66754,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -70202,7 +70205,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5176143406133236744, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_LocalScale.x
@@ -70456,7 +70459,7 @@ RectTransform:
   m_GameObject: {fileID: 1040509979}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9, y: 0.9, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 626563592}
@@ -77089,7 +77092,7 @@ RectTransform:
   m_GameObject: {fileID: 1080830035}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.75, y: 0.75, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1844304653}
@@ -79495,7 +79498,7 @@ RectTransform:
   m_GameObject: {fileID: 1148372555}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.9, y: 0.9, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1387933100}
@@ -101472,7 +101475,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1440735180
 RectTransform:
   m_ObjectHideFlags: 0
@@ -125716,7 +125719,7 @@ RectTransform:
   m_GameObject: {fileID: 1844304652}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 1.2, y: 1.2, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 1080830036}
@@ -126694,7 +126697,7 @@ RectTransform:
   m_GameObject: {fileID: 1866914880}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1785995794}
@@ -126703,7 +126706,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -79.99997, y: -30}
+  m_AnchoredPosition: {x: -65, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1866914882
@@ -126750,7 +126753,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -138730,7 +138733,7 @@ RectTransform:
   m_GameObject: {fileID: 1958713262}
   m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1788907972}
@@ -138739,7 +138742,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -79.99988, y: -29.999939}
+  m_AnchoredPosition: {x: -65, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1958713264
@@ -138786,7 +138789,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -140026,7 +140029,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 592057454527702072, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_IsActive
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 5176143406133236744, guid: 90af6e0b50b7fa0449aa8a92766c3156, type: 3}
       propertyPath: m_LocalScale.x
@@ -158059,7 +158062,7 @@ RectTransform:
   m_GameObject: {fileID: 2124311696}
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 0, y: 0, z: 0}
-  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_LocalScale: {x: 0.8, y: 0.8, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2108226963}
@@ -158068,7 +158071,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 1, y: 1}
   m_AnchorMax: {x: 1, y: 1}
-  m_AnchoredPosition: {x: -129.99997, y: -30}
+  m_AnchoredPosition: {x: -105, y: -24}
   m_SizeDelta: {x: 60, y: 60}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &2124311698
@@ -158115,7 +158118,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e51ac81e214b89b4e8b74ec4e9a3716e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  hoverScale: 1.1
+  hoverScale: 0.88
   enableShake: 0
   shakeStrength: 1
   animationDuration: 0.2
@@ -158395,7 +158398,7 @@ Canvas:
   m_AdditionalShaderChannelsFlag: 25
   m_UpdateRectTransformForStandalone: 0
   m_SortingLayerID: 1476576251
-  m_SortingOrder: 1
+  m_SortingOrder: 3
   m_TargetDisplay: 0
 --- !u!114 &2127742536
 MonoBehaviour:

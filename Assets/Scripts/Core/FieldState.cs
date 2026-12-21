@@ -96,6 +96,18 @@ public sealed class FieldState
 
     // ───── 죽음 ─────
 
+    /// <summary>보호 효과나 사망 보너스를 소모하지 않고 삽 클릭 시 받을 골드를 계산한다.</summary>
+    public int PreviewShovelGold(PlantState plant)
+    {
+        if (Soil.HasPetBottle(plant.GridIndex)) return 0;
+        if ((IsTutorial || Soil.HasCoolingShield) && Board.CountLivingPlants() <= 1) return 0;
+
+        int price = plant.GetSellingPrice();
+        return price + DeathBonus(price);
+    }
+
+    private int DeathBonus(int price) => (int)(price * Modifiers.BonusRatioWhenDie);
+
     /// <summary>
     /// 식물을 죽이려 시도한다. 막히지 않으면 밭에서 빼고 사망 보너스 골드를 계산해 돌려준다.
     /// 골드 지급과 연출은 호출한 쪽이 한다.
@@ -129,7 +141,7 @@ public sealed class FieldState
         return new DeathOutcome
         {
             Result = DeathResult.Died,
-            BonusGold = (int)(plant.GetSellingPrice() * Modifiers.BonusRatioWhenDie),
+            BonusGold = DeathBonus(plant.GetSellingPrice()),
         };
     }
 }

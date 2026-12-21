@@ -1,434 +1,132 @@
-using UnityEngine;
-using TMPro;
-using UnityEngine.UI;
-using System.Collections;
-using NUnit.Framework;
 using System.Collections.Generic;
+using TMPro;
+using UnityEngine;
+using UnityEngine.UI;
 
 public class FenceElementController : MonoBehaviour
 {
-    [Header("현재 웨이브 타입")]
-    [SerializeField] private bool isWaveResistance = false; // 웨이브 저항 여부
-    [SerializeField] private WaveType currentWaveType = WaveType.None; // 현재 웨이브 타입
-    [SerializeField] private GameObject highlight; // 빛나는 효과
-    [SerializeField] private bool LightActive = false; // 완두콩 빛나는 효과 활성화 여부
-
-    [Header("완두콩 모습 관련")]
-    [SerializeField] private TraitType currentTraitType = TraitType.None;
+    [SerializeField] private GameObject highlight;
     [SerializeField] private GameObject[] peas;
-    [SerializeField] private string[] peaNames;
-
-    [Space(10)]
-    [Header("땅콩 모습 관련")]
     [SerializeField] private GameObject[] peanuts;
-    [SerializeField] private string[] peanutNames;
-
-    [Space(10)]
-    [Header("시각 효과")]
     [SerializeField] private ParticleSystem fogEffect;
-
-    [Space(10)]
-    [Header("UI 요소들")]
-    [SerializeField] private TextMeshProUGUI elementName;
     [SerializeField] private TextMeshProUGUI surviveProbability;
     [SerializeField] private Image[] dnaImages;
     [SerializeField] private Sprite[] dnaSprites;
     [SerializeField] private Image star;
 
-    private bool nameIsPeanut;
-    private int nameIndex = -1;
+    private GeneticTrait trait;
+    private bool waveSlot;
+    private WaveType wave;
 
-    private void ShowPeaName(int index)
+    internal TextMeshProUGUI CreateTasteLabel(RectTransform parent)
     {
-        nameIsPeanut = false;
-        nameIndex = index;
-        RefreshName();
+        var icon = new GameObject("TasteStar", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        icon.transform.SetParent(parent, false);
+        icon.sprite = star.sprite;
+        icon.rectTransform.sizeDelta = Vector2.one * 17f;
+        icon.rectTransform.anchoredPosition = new Vector2(-10f, 0f);
+        icon.raycastTarget = false;
+
+        var label = Instantiate(surviveProbability, parent);
+        label.name = "Taste";
+        label.rectTransform.anchoredPosition = new Vector2(5f, 0f);
+        label.fontSize = 10f;
+        label.raycastTarget = false;
+        return label;
     }
 
-    private void ShowPeanutName(int index)
+    public void SetLightActive(bool active, WaveType type)
     {
-        nameIsPeanut = true;
-        nameIndex = index;
-        RefreshName();
+        waveSlot = active;
+        wave = type;
+        RefreshHighlight();
     }
 
-    private void RefreshName()
+    private void RefreshHighlight()
     {
-        if (nameIndex < 0) return;
-
-        elementName.text = nameIsPeanut
-            ? Loc.Or($"game.fence.peanut{nameIndex}", peanutNames[nameIndex])
-            : Loc.Or($"game.fence.pea{nameIndex}", peaNames[nameIndex]);
-    }
-
-    private void OnEnable()
-    {
-        Loc.LanguageChanged += RefreshName;
-
-        // 영어 이름은 칸보다 길 수 있어 한 줄을 유지한 채 글자만 줄인다.
-        if (!elementName.enableAutoSizing)
+        bool matches = wave switch
         {
-            elementName.fontSizeMax = elementName.fontSize;
-            elementName.fontSizeMin = 9f;
-            elementName.textWrappingMode = TextWrappingModes.NoWrap;
-            elementName.enableAutoSizing = true;
-        }
-
-        RefreshName();
+            WaveType.Drought or WaveType.Heat => trait.genetics < 2,
+            WaveType.HeavyRain or WaveType.Cold => trait.genetics > 0,
+            _ => true
+        };
+        highlight.SetActive(waveSlot && trait.traitType != TraitType.None && matches);
     }
 
-    private void OnDisable() => Loc.LanguageChanged -= RefreshName;
-
-    private void Start()
+    // 프리팹의 얼굴 순서는 TraitType의 순서와 다르다.
+    private static int IconIndex(GeneticTrait value, bool peanut) => value.traitType switch
     {
-        star.gameObject.SetActive(false);
-    }
+        TraitType.NaturalDeath => 1,
+        TraitType.Wind => 2,
+        TraitType.Flood => 3,
+        TraitType.Pest => 4,
+        TraitType.Cold when !peanut => value.genetics switch { 0 => 8, 1 => 10, _ => 5 },
+        TraitType.HeavyRain when !peanut => value.genetics switch { 0 => 7, 1 => 9, _ => 6 },
+        TraitType.Cold => 5,
+        TraitType.HeavyRain => 6,
+        _ => 0
+    };
 
-    public void SetLightActive(bool isActive, WaveType type)
+    internal void SetElement(PlantKind kind, GeneticTrait value, List<Vector2> faces)
     {
-        LightActive = isActive;
-        currentWaveType = (type == WaveType.Drought || type == WaveType.Heat) ? (WaveType)((int)type - 2) : type;
-    }
+        trait = value;
+        bool peanut = kind == PlantKind.Peanut;
+        int index = IconIndex(trait, peanut);
+        var icon = (peanut ? peanuts : peas)[index];
+        foreach (var pea in peas) pea.SetActive(pea == icon);
+        foreach (var nut in peanuts) nut.SetActive(nut == icon);
+        bool paired = trait.traitType is TraitType.HeavyRain or TraitType.Cold;
+        var portrait = (RectTransform)icon.transform.parent;
+        portrait.anchoredPosition = new Vector2(0f, paired ? 10.7f : 6.3f);
+        portrait.localScale = Vector3.one * (peanut ? 0.6f : 0.66f) * (paired ? 0.78f : 1f);
+        RefreshHighlight();
 
+        for (int i = 0; i < dnaImages.Length; i++)
+            dnaImages[i].sprite = dnaSprites[i < trait.genetics ? 1 : 0];
 
-    public void SetFaceAnim(List<Vector2> pairDatas)
-    {
-        bool isSet = false;
-
-        for (int i = 0; i < pairDatas.Count; i++)
+        var faceType = index switch
         {
-            if (isSet == true)
+            7 => TraitType.Drought,
+            8 => TraitType.Heat,
+            9 => TraitType.FD,
+            10 => TraitType.CH,
+            _ => trait.traitType
+        };
+        for (int i = 0; i < faces.Count; i++)
+        {
+            var pair = faces[i];
+            if ((int)pair.x != (int)faceType || pair.y < 0) continue;
+            var face = icon.GetComponentInChildren<AnimDelayController>();
+            if (face != null && face.TryGetComponent(out Animator animator))
             {
-                break;
+                animator.Rebind();
+                animator.SetInteger(AnimParams.FaceIndex, (int)pair.y);
+                animator.SetTrigger(AnimParams.Start);
+                faces.RemoveAt(i);
             }
-            //Debug.Log("페어데이터 확인 중... " + i + " / " + pairDatas[i].x + " " + pairDatas[i].y);
-
-            if ((int)pairDatas[i].x == -1 || (int)pairDatas[i].y == -1)
-            {
-                continue;
-            }
-
-            if (pairDatas[i].x == (int)currentTraitType)
-            {
-                //Debug.Log("형질에 맞는 얼굴 애니메이션 설정 시도! 타입 : " + currentTraitType + " / 페어데이터 : " + pairDatas[i].x + " " + pairDatas[i].y);
-
-                foreach (GameObject pea in peas)
-                {
-                    if (pea.activeSelf == true)
-                    {
-                        //Debug.Log("완두콩 얼굴 애니메이션 설정 완료! " + (TraitType)pairDatas[i].x + " / " + pairDatas[i].y + " in pea #" + (transform.GetSiblingIndex()-4));
-                        Animator anim_pea = pea.GetComponentInChildren<AnimDelayController>().gameObject.GetComponent<Animator>();
-                        anim_pea.Rebind();
-                        anim_pea.SetInteger(AnimParams.FaceIndex, (int)pairDatas[i].y);
-                        anim_pea.SetTrigger(AnimParams.Start);
-                        pairDatas.RemoveAt(i);
-
-                        isSet = true;
-                        break;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-
-                foreach (GameObject peanut in peanuts)
-                {
-                    if (peanut.activeSelf == true)
-                    {
-                        //Debug.Log("땅콩 얼굴 애니메이션 설정 시도! 타입 : " + currentTraitType + " / 페어데이터 : " + pairDatas[i].x + " " + pairDatas[i].y);
-
-                        //Debug.Log("완두콩 얼굴 애니메이션 설정 완료! " + (TraitType)pairDatas[i].x + " / " + pairDatas[i].y + " in pea #" + (transform.GetSiblingIndex()-4));
-                        Animator anim_peanut = peanut.GetComponentInChildren<AnimDelayController>().gameObject.GetComponent<Animator>();
-                        anim_peanut.Rebind();
-                        anim_peanut.SetInteger(AnimParams.FaceIndex, (int)pairDatas[i].y);
-                        anim_peanut.SetTrigger(AnimParams.Start);
-                        pairDatas.RemoveAt(i);
-
-                        isSet = true;
-                        break;
-                    }
-                    else
-                    {
-                        continue;
-                    }
-                }
-            }
-
+            break;
         }
-
-
     }
 
-
-    public void SetElement(int plantIndex, GeneticTrait trait, bool isTaste, Plant plant)
+    internal void ShowResistance(Plant plant, bool fogged)
     {
-        currentTraitType = trait.traitType;
-        //Debug.Log($"SetElement called with trait: {trait.traitType}, isTaste: {isTaste}");
-        float surviveProb = plant.GetResistanceValue((int)trait.traitType);
-        int dnaIndex = (int)trait.genetics;
-
-        //초기화
-        foreach (GameObject pea in peas)
+        string Percent(TraitType type) => fogged ? "??%" : $"{plant.GetResistanceValue((int)type) * 100f:F0}%";
+        var paired = trait.traitType switch
         {
-            pea.SetActive(false);
-        }
-        foreach (GameObject peanut in peanuts)
-        {
-            peanut.SetActive(false);
-        }
+            TraitType.HeavyRain => TraitType.Drought,
+            TraitType.Cold => TraitType.Heat,
+            _ => TraitType.None
+        };
+        bool dual = paired != TraitType.None;
+        // 두 수치를 가로로 줄이면 100%일 때 알아보기 어려워 같은 순서로 위아래에 표시한다.
+        surviveProbability.fontSize = dual ? 9.25f : 11.5f;
+        surviveProbability.lineSpacing = dual ? -34f : 0f;
+        surviveProbability.rectTransform.anchoredPosition = new Vector2(0f, dual ? -1.4f : -4.5f);
+        surviveProbability.text = dual
+            ? $"{Percent(trait.traitType)}\n{Percent(paired)}"
+            : Percent(trait.traitType);
 
-        isWaveResistance = false;
-        //완두콩 및 땅콩 설정
-        if (plantIndex == 0)
-        {
-            switch (trait.traitType)
-            {
-                case TraitType.NaturalDeath:
-                    peas[1].SetActive(true);
-                    ShowPeaName(1);
-                    if (currentWaveType == WaveType.Aging)
-                    {
-                        isWaveResistance = true;
-                    }
-                    break;
-                case TraitType.Wind:
-                    peas[2].SetActive(true);
-                    ShowPeaName(2);
-                    if (currentWaveType == WaveType.Wind)
-                    {
-                        isWaveResistance = true;
-                    }
-                    break;
-                case TraitType.Flood:
-                    peas[3].SetActive(true);
-                    ShowPeaName(3);
-                    if (currentWaveType == WaveType.Flood)
-                    {
-                        isWaveResistance = true;
-                    }
-                    break;
-                case TraitType.Pest:
-                    peas[4].SetActive(true);
-                    ShowPeaName(4);
-                    if (currentWaveType == WaveType.Pest)
-                    {
-                        isWaveResistance = true;
-                    }
-                    break;
-                case TraitType.Cold:
-
-                    if (trait.genetics == 0)
-                    {
-                        // 유전자 0개
-                        // heat
-                        peas[8].SetActive(true);
-                        ShowPeaName(8);
-                        if (currentWaveType == WaveType.Heat)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-                    else if (trait.genetics == 1)
-                    {
-                        // 유전자 1개
-                        // 반반
-                        peas[10].SetActive(true);
-                        ShowPeaName(10);
-                        if (currentWaveType == WaveType.Cold || currentWaveType == WaveType.Heat)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-                    else
-                    {
-                        // 유전자 2개
-                        // cold
-                        peas[5].SetActive(true);
-                        ShowPeaName(5);
-                        if (currentWaveType == WaveType.Cold)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-                    break;
-                case TraitType.HeavyRain:
-
-                    if (trait.genetics == 0)
-                    {
-                        // 유전자 0개
-                        // drought
-                        peas[7].SetActive(true);
-                        ShowPeaName(7);
-                        if (currentWaveType == WaveType.Drought)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-                    else if (trait.genetics == 1)
-                    {
-                        // 유전자 1개
-                        // 반반
-                        peas[9].SetActive(true);
-                        ShowPeaName(9);
-                        if (currentWaveType == WaveType.Drought || currentWaveType == WaveType.HeavyRain)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-                    else
-                    {
-                        // 유전자 2개
-                        // heavyRain
-                        peas[6].SetActive(true);
-                        ShowPeaName(6);
-                        if (currentWaveType == WaveType.HeavyRain)
-                        {
-                            isWaveResistance = true;
-                        }
-                    }
-
-
-
-
-                    break;
-                /*
-            case TraitType.Drought:
-                peas[7].SetActive(true);
-                ShowPeaName(7);
-                if (currentWaveType == WaveType.Drought)
-                {
-                    isWaveResistance = true;
-                }
-                break;
-            case TraitType.Heat:
-                peas[8].SetActive(true);
-                ShowPeaName(8);
-                if (currentWaveType == WaveType.Heat)
-                {
-                    isWaveResistance = true;
-                }
-                break;
-            case TraitType.FD:
-                peas[9].SetActive(true);
-                ShowPeaName(9);
-                if (currentWaveType == WaveType.Drought || currentWaveType == WaveType.Flood)
-                {
-                    isWaveResistance = true;
-                }
-                break;
-            case TraitType.CH:
-                peas[10].SetActive(true);
-                ShowPeaName(10);
-                if (currentWaveType == WaveType.Cold || currentWaveType == WaveType.Heat)
-                {
-                    isWaveResistance = true;
-                }
-                break;
-                */
-                default:
-                    peas[0].SetActive(true); // 기본 완두콩
-                    ShowPeaName(0);
-                    isWaveResistance = false; // 현재 표시 중인 완두콩이 웨이브 저항이 없다면(기본 완두콩이라면) false로 설정
-                    break;
-            }
-        }
-        else
-        {
-            switch (trait.traitType)
-            {
-                case TraitType.NaturalDeath:
-                    peanuts[1].SetActive(true);
-                    ShowPeanutName(1);
-                    break;
-                case TraitType.Wind:
-                    peanuts[2].SetActive(true);
-                    ShowPeanutName(2);
-                    break;
-                case TraitType.Flood:
-                    peanuts[3].SetActive(true);
-                    ShowPeanutName(3);
-                    break;
-                case TraitType.Pest:
-                    peanuts[4].SetActive(true);
-                    ShowPeanutName(4);
-                    break;
-                case TraitType.Cold:
-                    peanuts[5].SetActive(true);
-                    ShowPeanutName(5);
-                    break;
-                case TraitType.HeavyRain:
-                    peanuts[6].SetActive(true);
-                    ShowPeanutName(6);
-                    break;
-                default:
-                    peanuts[0].SetActive(true); // 기본 땅콩
-                    ShowPeanutName(0);
-                    isWaveResistance = false; // 현재 표시 중인 땅콩이 웨이브 저항이 없다면(기본 땅콩이라면) false로 설정
-                    break;
-            }
-        }
-
-        if (isWaveResistance)
-        {
-            // 웨이브 저항이 있는 경우
-            highlight.SetActive(LightActive);   // 효과 활성화 여부에 따라 설정
-        }
-        else
-        {
-            // 웨이브 저항이 없는 경우
-            highlight.SetActive(false);         // 빛나는 효과 비활성화
-        }
-
-
-        surviveProbability.gameObject.SetActive(true);
-
-        // 저주(안개): 안개 낀 타일의 식물은 저항력 확인 불가 → ??%
-        bool fogged = CurseManager.Instance != null && CurseManager.Instance.IsFogged(plant.gridIndex);
-
-        if (fogged)
-        {
-            bool twoLine = trait.traitType == TraitType.HeavyRain || trait.traitType == TraitType.Cold;
-            surviveProbability.text = twoLine ? "??%\n??%" : "??%";
-        }
-        else if (trait.traitType == TraitType.HeavyRain)
-        {
-            surviveProbability.text = (surviveProb * 100f).ToString("F0") + "%\n" + (plant.GetResistanceValue((int)TraitType.Drought) * 100f).ToString("F0") + "%";
-        }
-        else if (trait.traitType == TraitType.Cold)
-        {
-            surviveProbability.text = (surviveProb * 100f).ToString("F0") + "%\n" + (plant.GetResistanceValue((int)TraitType.Heat) * 100f).ToString("F0") + "%";
-        }
-        else
-        {
-            surviveProbability.text = (surviveProb * 100f).ToString("F0") + "%";
-        }
-
-
-        dnaImages[0].gameObject.SetActive(true);
-        dnaImages[1].gameObject.SetActive(true);
-        switch (dnaIndex)
-        {
-            case 0:
-                dnaImages[0].sprite = dnaSprites[0];
-                dnaImages[1].sprite = dnaSprites[0];
-                break;
-            case 1:
-                dnaImages[0].sprite = dnaSprites[1];
-                dnaImages[1].sprite = dnaSprites[0];
-                break;
-            case 2:
-                dnaImages[0].sprite = dnaSprites[1];
-                dnaImages[1].sprite = dnaSprites[1];
-                break;
-        }
-
-        //star.gameObject.SetActive(isTaste);
-    }
-
-    public void SetFogEffect(bool on)
-    {
-        if (on) fogEffect?.Play(true);
+        if (fogged) fogEffect?.Play(true);
         else fogEffect?.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
     }
 }

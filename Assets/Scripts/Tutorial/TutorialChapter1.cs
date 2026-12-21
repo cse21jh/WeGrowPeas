@@ -201,9 +201,10 @@ public sealed class TutorialChapter1 : TutorialChapter
             case "m038" when (completedGoals & Goal.Select) == 0:
                 HighlightPlants(1);
                 break;
-            case "m017": // 울타리에서 형질과 가격 확인
-            case "m023": // 울타리에서 생존 확률 확인
-                HighlightFence();
+            case "m017": // 형질과 가격 확인
+            case "m023": // 생존 확률 확인
+                if (FenceUIManager.Instance.HasVisiblePlant) HighlightFence();
+                else HighlightPlants(1);
                 break;
             case "m018": // 부모 선택과 교배
             case "m005": // 첫 교배 실습

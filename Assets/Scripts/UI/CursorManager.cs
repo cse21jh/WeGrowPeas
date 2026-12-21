@@ -11,8 +11,7 @@ public enum CursorType
 public class CursorManager : MonoBehaviour
 {
     public static CursorManager Instance;
-
-
+    private bool toolCursorActive;
 
     public Image cursorImage;   // 인스펙터에서 할당
     public Vector2 offset;      // 커서 중심 위치 조정용 (예: (16, -16))
@@ -73,7 +72,13 @@ public class CursorManager : MonoBehaviour
     void OnApplicationFocus(bool hasFocus)
     {
         Cursor.visible = !hasFocus; // 창을 벗어나면 시스템 커서 보이게
-        cursorImage.enabled = hasFocus; // UI 커서 이미지 숨김/표시
+        cursorImage.enabled = hasFocus && !toolCursorActive;
+    }
+
+    public void SetToolCursorActive(bool active)
+    {
+        toolCursorActive = active;
+        cursorImage.enabled = Application.isFocused && !active;
     }
 
     public void SetCursor(CursorType type)
