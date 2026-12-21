@@ -18,7 +18,6 @@ public class FenceUIManager : MonoBehaviour
     private Canvas canvas;
     private PlantTraitPanel first;
     private PlantTraitPanel second;
-    private TraitBubbleClearance clearance;
     private Plant selected;
     private Plant previous;
     private bool compact;
@@ -31,7 +30,6 @@ public class FenceUIManager : MonoBehaviour
     {
         Instance = this;
         canvas = GetComponent<Canvas>();
-        clearance = new TraitBubbleClearance(fenceElements.Length * 2);
         // 원본에 말풍선을 붙이기 전에 두 번째 부모에 쓸 슬롯을 한 번만 복제한다.
         second = new PlantTraitPanel(transform, fenceElements, targets, true);
         first = new PlantTraitPanel(transform, fenceElements, targets, false);
@@ -114,8 +112,9 @@ public class FenceUIManager : MonoBehaviour
         bool showFirst = first.Project(camera, uiCamera, parent, dt);
         bool showSecond = second.Project(camera, uiCamera, parent, dt);
         float strength = hoverTransition == HoverTransition.Liquid ? rippleStrength : 0f;
-        RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPointer, uiCamera, out var pointer);
-        clearance.Begin(pointer, dt);
+        Vector2 pointer = default;
+        if (strength > 0f)
+            RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPointer, uiCamera, out pointer);
         var bounds = parent.rect;
         // 아래쪽에서만 삽과 화면 전환(Tab) 버튼의 영역을 비운다. 두 패널은 같은 경계를 사용한다.
         float bottom = Mathf.Min(showFirst ? first.Anchor.y : bounds.yMax, showSecond ? second.Anchor.y : bounds.yMax);
@@ -126,9 +125,8 @@ public class FenceUIManager : MonoBehaviour
         {
             compact = false;
             firstSide = 0;
-            if (showFirst) first.Arrange(bounds, 0, 1f, false, dt, pointer, strength, clearance);
-            if (showSecond) second.Arrange(bounds, 0, 1f, false, dt, pointer, strength, clearance);
-            clearance.Resolve(bounds, dt);
+            if (showFirst) first.Arrange(bounds, 0, 1f, false, dt, pointer, strength);
+            if (showSecond) second.Arrange(bounds, 0, 1f, false, dt, pointer, strength);
             return;
         }
 
@@ -149,9 +147,8 @@ public class FenceUIManager : MonoBehaviour
             if (left - room < bounds.xMin) bounds.xMin = right + PlantRadius;
             else if (right + room > bounds.xMax) bounds.xMax = left - PlantRadius;
         }
-        first.Arrange(bounds, side, scale, stacked, dt, pointer, strength, clearance);
-        second.Arrange(bounds, -side, scale, stacked, dt, pointer, strength, clearance);
-        clearance.Resolve(bounds, dt);
+        first.Arrange(bounds, side, scale, stacked, dt, pointer, strength);
+        second.Arrange(bounds, -side, scale, stacked, dt, pointer, strength);
     }
 
     private const float PlantRadius = 34f;

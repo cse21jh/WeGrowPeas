@@ -10,9 +10,7 @@ internal sealed class PlantTraitPanel
     private const float HalfHeight = RowSpacing + Diameter / 2f;
     internal const float HalfWidth = 56f + Diameter / 2f;
     internal const float OuterWidth = 90f + 26f + Diameter / 2f;
-    internal const float TopBar = 62f;
-    private const float NearDistance = 12f;
-    private const float FarDistance = 56f;
+    private const float TopBar = 62f;
     private const float Stagger = 0.05f;
     private const float PopDuration = 0.26f;
     private const float ExitDuration = 0.085f;
@@ -44,7 +42,6 @@ internal sealed class PlantTraitPanel
     public bool Visible => Plant != null && !exiting && group.alpha > 0f;
     public bool Active => root.gameObject.activeSelf;
     public Vector2 Anchor { get; private set; }
-    internal Vector2 TastePosition { get; private set; }
     public float Left { get; private set; }
     public float Right { get; private set; }
 
@@ -74,6 +71,7 @@ internal sealed class PlantTraitPanel
             targets.Add(rect);
 
             var bubble = element.gameObject.AddComponent<TraitBubbleGraphic>();
+            bubble.color = new Color(1f, 1f, 1f, 0.78f);
             bubble.raycastTarget = false;
             bubbles[i] = bubble;
             // 씬에서는 숨긴 슬롯을 비활성 패널 아래로 옮긴 뒤에만 켠다.
@@ -206,8 +204,7 @@ internal sealed class PlantTraitPanel
     }
 
     // side가 0이면 식물을 감싸고, -1/+1이면 두 부모의 바깥쪽에 두 열을 배치한다.
-    public void Arrange(Rect bounds, int side, float scale, bool stacked, float dt, Vector2 pointer, float strength,
-        TraitBubbleClearance clearance)
+    public void Arrange(Rect bounds, int side, float scale, bool stacked, float dt, Vector2 pointer, float strength)
     {
         float t = entering ? 1f : 1f - Mathf.Exp(-19f * dt);
         entering = false;
@@ -220,13 +217,7 @@ internal sealed class PlantTraitPanel
         float remaining = 1f - glideTime / GlideDuration;
         var position = Vector2.Lerp(center, glideFrom, remaining * remaining * remaining);
         root.localPosition = position;
-        // 한 식물의 모든 형질은 말풍선의 이동과 무관하게 실제 식물과 커서의 거리만 따른다.
-        float distance = Vector2.Distance(pointer, Anchor);
-        float targetAlpha = Mathf.SmoothStep(1f, 0.5f, Mathf.InverseLerp(NearDistance, FarDistance, distance));
-        float alpha = group.alpha < 0.5f
-            ? Mathf.MoveTowards(group.alpha, targetAlpha, dt / 0.065f)
-            : Mathf.Lerp(group.alpha, targetAlpha, 1f - Mathf.Exp(-25f * dt));
-        group.alpha = Mathf.Abs(alpha - targetAlpha) < 0.001f ? targetAlpha : alpha;
+        group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.065f);
         root.localScale = Vector3.one * size;
 
         Left = float.PositiveInfinity;
@@ -258,7 +249,9 @@ internal sealed class PlantTraitPanel
             Vector2 offset = layoutOffsets[i] + wobble;
             rect.localScale = Vector3.one * pop;
             rect.anchoredPosition = offset + Vector2.up * (7f * (pop - 1f));
-            clearance.Add(this, bubbles[i], position, size, Diameter * 0.5f * size * pop, stretch, ripple);
+            bubbles[i].SetShape(Anchor - center - rect.anchoredPosition * size, stretch, ripple);
+            Left = Mathf.Min(Left, position.x + (offset.x - Diameter / 2f) * size);
+            Right = Mathf.Max(Right, position.x + (offset.x + Diameter / 2f) * size);
         }
 
         // 세로로 붙거나 화면 가장자리에 밀린 경우 맛 표시도 각 묶음 아래로 옮긴다.
@@ -269,13 +262,6 @@ internal sealed class PlantTraitPanel
         tasteOffset.y = Mathf.Max(tasteOffset.y, (bounds.yMin + 10f - center.y) / size);
         tasteRoot.anchoredPosition = Vector2.Lerp(tasteRoot.anchoredPosition, tasteOffset, t);
         tasteRoot.localScale = Vector3.one * PopScale(popTime - 2f * Stagger);
-        TastePosition = position + tasteRoot.anchoredPosition * size;
-    }
-
-    internal void IncludeBubble(float x, float radius)
-    {
-        Left = Mathf.Min(Left, x - radius);
-        Right = Mathf.Max(Right, x + radius);
     }
 
     private static float PopScale(float elapsed)
