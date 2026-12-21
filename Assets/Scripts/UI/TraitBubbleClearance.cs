@@ -77,10 +77,14 @@ internal sealed class TraitBubbleClearance
     public void Resolve(Rect bounds, float dt)
     {
         float push = 1f - Mathf.Exp(-52f * dt);
-        // 제자리로 돌아오는 속도가 고주사율에서도 같도록 아래의 보간량을 반영한다.
         float release = 1f - (1f - Mathf.Exp(-10f * dt)) / Mathf.Max(push, 0.0001f);
+        // 배치가 바뀌어도 이전 회피 위치가 식물 반대편에 갇히지 않도록
+        // 다음 충돌 계산은 새 자리의 말풍선 반경 안에서 시작한다.
         for (int i = 0; i < count; i++)
-            slots[i].point = slots[i].home + slots[i].shift * release;
+        {
+            ref Slot s = ref slots[i];
+            s.point = s.home + Vector2.ClampMagnitude(s.shift * release, s.radius);
+        }
 
         // 비켜난 자리에 다른 말풍선이 있으면 나누어 이동한다. 기본 등장 애니메이션은 그대로 둔다.
         for (int pass = 0; pass < 4; pass++)
