@@ -22,6 +22,12 @@ public class Bug : MonoBehaviour, IBug
     protected float hitRange;
     protected bool isDie = false;
     protected bool isHit = false;
+    /// <summary>잡혔거나 사라지는 중인가. 이때부터는 경고가 가리키지 않는다.</summary>
+    public bool IsDying => isDie;
+
+    // 씬에 있는 벌레 전부 (무당벌레 포함). 마우스 경고와 밤의 잠들기가 여기서 찾는다.
+    private static readonly List<Bug> s_all = new List<Bug>();
+    public static IReadOnlyList<Bug> All => s_all;
 
     /// <summary>
     /// 잠든 벌레인가. 밤이 되면 낮에 남아 있던 벌레가 잠들고, 낮을 스킵해 나오지 못한 벌레도 잠든 채로 나타난다.
@@ -59,6 +65,9 @@ public class Bug : MonoBehaviour, IBug
     [SerializeField] private GameObject vanishEffect;
 
 
+
+    protected virtual void OnEnable() => s_all.Add(this);
+    protected virtual void OnDisable() => s_all.Remove(this);
 
     protected virtual void Start()
     {

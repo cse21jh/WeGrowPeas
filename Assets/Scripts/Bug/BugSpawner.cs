@@ -63,7 +63,7 @@ public class BugSpawner
     /// </summary>
     public void BeginNight()
     {
-        foreach (Bug bug in Object.FindObjectsByType<Bug>(FindObjectsSortMode.None))
+        foreach (Bug bug in Bug.All)
             if (bug.FallAsleep()) sleepers.Add(bug);
 
         int stage = GameManager.Instance.stage;

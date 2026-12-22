@@ -1,6 +1,10 @@
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// 마우스를 따라다니며 벌레 한 마리 쪽을 가리키는 경고 화살표.
+/// 가리킬 벌레가 없거나 벌레가 마우스 바로 옆이면 보이지 않는다. 어느 벌레를 가리킬지는 <see cref="BugCursorWarning"/>이 정한다.
+/// </summary>
 public class MouseEffectController : MonoBehaviour
 {
     private static readonly Color OpaqueWhite = new Color(1, 1, 1, 1);
