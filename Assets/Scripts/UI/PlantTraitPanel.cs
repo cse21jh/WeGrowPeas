@@ -41,6 +41,7 @@ internal sealed class PlantTraitPanel
     public bool HasTarget => !ReferenceEquals(Plant, null);
     public bool Visible => Plant != null && !exiting && group.alpha > 0f;
     public bool Active => root.gameObject.activeSelf;
+    internal float Scale => root.localScale.x;
     public Vector2 Anchor { get; private set; }
     public float Left { get; private set; }
     public float Right { get; private set; }

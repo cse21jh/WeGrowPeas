@@ -31,8 +31,41 @@ public class StemController : MonoBehaviour
     [SerializeField] private SpriteRenderer[] front;
 
 
+    private WeGrowPeas.SpineTest.PeaSpineView spinePea;
+
+    private bool TryDressPea(List<GeneticTrait> traits)
+    {
+        // Keep the original path for unrelated plants and nonstandard prefabs.
+        if (peaSprites == null || peaSprites.Length != WeGrowPeas.SpineTest.PeaSpineRig.Count || !stem)
+            return false;
+        if (!spinePea)
+        {
+            spinePea = gameObject.AddComponent<WeGrowPeas.SpineTest.PeaSpineView>();
+            try
+            {
+                spinePea.Initialize(stem, peaSprites);
+            }
+            catch (System.Exception error)
+            {
+                Debug.LogException(error, this);
+                Destroy(spinePea);
+                spinePea = null;
+                return false;
+            }
+            StopAllCoroutines();
+            foreach (var animator in peaAnimators)
+                if (animator) animator.enabled = false;
+            stem.forceRenderingOff = true;
+            foreach (var layer in back) layer.forceRenderingOff = true;
+            foreach (var layer in front) layer.forceRenderingOff = true;
+        }
+        spinePea.SetTraits(traits);
+        return true;
+    }
+
     private void Start()
     {
+        if (spinePea) return;
         StartCoroutine(StartPodAnim());
     }
 
@@ -56,6 +89,7 @@ public class StemController : MonoBehaviour
         switch (type)
         {
             case PlayablePlantType.Pea:
+                if (TryDressPea(traits)) break;
                 for (int i = 0; i < traits.Count; i += 1)
                 {
                     if ((int)traits[i].traitType >= (int)TraitType.Drought)
@@ -185,6 +219,13 @@ public class StemController : MonoBehaviour
 
     public void SetGold(bool isG)
     {
+        if (spinePea)
+        {
+            isGold = isG;
+            goldCrown.SetActive(isG);
+            spinePea.Dress(isG);
+            return;
+        }
         if (isG)
         {
             stem.sprite = goldSprites[0];

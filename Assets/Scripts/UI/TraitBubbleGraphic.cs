@@ -6,10 +6,10 @@ public sealed class TraitBubbleGraphic : MaskableGraphic
 {
     private const int Segments = 96;
     private const int Rings = 6;
-    private const float OutlineWidth = 2.1f;
-    private const float ShadowDepth = 0.12f;
+    internal const float OutlineWidth = 2.1f;
+    internal const float ShadowDepth = 0.12f;
     // 교배 버튼의 Base_wood 스프라이트 외곽선과 같은 색.
-    private static readonly Color32 Outline = new(37, 18, 16, 255);
+    internal static readonly Color32 Outline = new(37, 18, 16, 255);
     private float angle;
     private Vector2 stretch;
     private Vector2 ripple;

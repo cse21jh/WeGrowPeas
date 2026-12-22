@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class FenceUIManager : MonoBehaviour
 {
@@ -25,6 +26,62 @@ public class FenceUIManager : MonoBehaviour
 
     internal IReadOnlyList<RectTransform> TraitDisplayPositions => targets;
     internal bool HasVisiblePlant => first.Visible || second.Visible;
+    private Image gauge, gaugeSource;
+    private Plant heldPlant;
+    private Material gaugeMaterial;
+
+    // The garden camera applies color grading. Draw the gauge on the same
+    // canvas as the speech bubbles so their colors and stroke widths match.
+    internal bool ShowHoldGauge(Plant plant, Image source)
+    {
+        if (!isActiveAndEnabled || !canvas || !canvas.enabled) return false;
+        if (!gauge)
+        {
+            var shader = Resources.Load<Shader>("UI/PlantHoldGauge");
+            if (!shader || !shader.isSupported) return false;
+            gaugeMaterial = new Material(shader) { name = "Plant hold gauge" };
+            gaugeMaterial.SetColor("_Outline", TraitBubbleGraphic.Outline);
+            const float size = .75f;
+            gaugeMaterial.SetFloat("_Thickness", TraitBubbleGraphic.OutlineWidth / size);
+            gaugeMaterial.SetFloat("_Depth", TraitBubbleGraphic.ShadowDepth);
+            gauge = new GameObject("Plant hold gauge", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+            gauge.gameObject.layer = gameObject.layer;
+            gauge.rectTransform.SetParent(canvas.transform, false);
+            gauge.rectTransform.sizeDelta = Vector2.one * (80 * size);
+            gauge.raycastTarget = false;
+            gauge.material = gaugeMaterial;
+        }
+        heldPlant = plant;
+        gaugeSource = source;
+        gauge.gameObject.SetActive(true);
+        return true;
+    }
+
+    private void UpdateHoldGauge()
+    {
+        if (!gauge || !gauge.gameObject.activeSelf) return;
+        var camera = Camera.main;
+        if (!gaugeSource || !gaugeSource.gameObject.activeInHierarchy || !heldPlant || !camera)
+        {
+            gauge.gameObject.SetActive(false);
+            gaugeSource = null;
+            heldPlant = null;
+            return;
+        }
+        var uiCamera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+        Vector3 screen = camera.WorldToScreenPoint(gaugeSource.transform.position);
+        RectTransformUtility.ScreenPointToLocalPointInRectangle((RectTransform)canvas.transform,
+            screen, uiCamera, out Vector2 center);
+        gauge.rectTransform.localPosition = center;
+        float scale = first.Plant == heldPlant ? first.Scale : second.Plant == heldPlant ? second.Scale : 1f;
+        gauge.rectTransform.localScale = Vector3.one * scale;
+        gaugeMaterial.SetFloat("_Progress", gaugeSource.fillAmount);
+    }
+
+    private void OnDestroy()
+    {
+        if (gaugeMaterial) Destroy(gaugeMaterial);
+    }
 
     private void Awake()
     {
@@ -92,6 +149,7 @@ public class FenceUIManager : MonoBehaviour
 
     private void LateUpdate()
     {
+        UpdateHoldGauge();
         if (!first.Active && !second.Active) return;
         // 녹화 중에는 고정 프레임 간격을, 플레이 중에는 게임 배속과 무관한 시간을 쓴다.
         float dt = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;

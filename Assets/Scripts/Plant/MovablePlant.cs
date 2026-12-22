@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 [RequireComponent(typeof(PlantCurseManager))]
@@ -9,15 +8,19 @@ public abstract class MovablePlant : Plant
     private static readonly HashSet<MovablePlant> activePlants = new HashSet<MovablePlant>();
     public static bool IsAnyPlantHeldOrDragged => activePlants.Count > 0;
 
-    //이동을 위한 변수
-    private float holdTime = 0f;
-    private bool isHolding = false;
-    private bool isDragging = false;
-    private const float HoldDuration = 0.7f;
+    private enum Grab { Idle, SelectOnly, Pulling, Dragging, Settling }
+    private Grab grab;
+    private PlantPickupMotion pickup;
+    private float holdTime;
+    private const float HoldDuration = .7f;
+    private const float TapDuration = .25f;
 
     //옮기기 게이지
     [SerializeField] private Image holdGaugeImage;
     [SerializeField] private GameObject holdGaugeCanvasObj;
+    [SerializeField] private ParticleSystem pickupDustPrefab;
+    [Tooltip("식물 오브젝트 기준으로 뿌리가 흙에 닿는 지점")]
+    [SerializeField] private Vector2 pickupAnchor;
 
     // 스카우터, 골드 스카우터 표시
     [SerializeField] private ScouterShowController scouter;
@@ -45,103 +48,131 @@ public abstract class MovablePlant : Plant
             CheckResistanceScouterImage(GameManager.Instance.enemyController.CurrentWave.WaveType);
     }
 
-    protected void Update()
-    {
-        bool stateChanged = false;
-
-        if (isHolding)
-        {
-            if (ClickRouter.Instance.IsBlockedByUI)
-            {
-                isDragging = false;
-                isHolding = false;
-                holdTime = 0f;
-                holdGaugeImage.fillAmount = 0f;
-                holdGaugeCanvasObj.SetActive(false);
-                grid.TryPlacePlant(this, Input.mousePosition);
-                stateChanged = true;
-            }
-            holdTime += Time.deltaTime;
-            holdGaugeImage.fillAmount = Mathf.Clamp01(holdTime / HoldDuration);
-
-            if (holdTime >= HoldDuration && !isDragging)
-            {
-                StartDragging();
-                holdGaugeCanvasObj.SetActive(false);
-            }
-        }
-
-        if (isDragging)
-        {
-            if (!grid.Breeder.GetIsBreeding() || isDying)
-                grid.TryPlacePlant(this, Input.mousePosition);
-            else
-            {
-                FollowMouse();
-                grid.Highlighter.HighlightHoveredTile(grid.GetGridIndexFromPosition(Input.mousePosition));
-            }
-        }
-
-        if (!grid.Breeder.GetIsBreeding() || isFrozen)
-        {
-            if (isDragging || isHolding)
-            {
-                isDragging = false;
-                isHolding = false;
-                holdTime = 0f;
-                holdGaugeImage.fillAmount = 0f;
-                holdGaugeCanvasObj.SetActive(false);
-                stateChanged = true;
-            }
-        }
-
-        if (stateChanged)
-        {
-            UpdateActiveState();
-        }
-    }
+    private bool InteractionBlocked => !grid || isDying || isFrozen || grid.isDraggingShovel ||
+        !grid.Breeder.GetIsBreeding() || (ClickRouter.Instance && ClickRouter.Instance.IsBlockedByUI);
 
     private void OnMouseDown()
     {
-        if (!CanMove() || ClickRouter.Instance.IsBlockedByUI || grid.isDraggingShovel || isFrozen || grid.Breeder.IsPointerOverBreedButton())
-            return;
+        if (!isActiveAndEnabled || grab == Grab.Pulling || grab == Grab.Dragging) return;
+        if (InteractionBlocked || grid.Breeder.IsPointerOverBreedButton()) return;
+        if (grab == Grab.Settling) pickup.ResetPose();
+        // Rooted plants can still be selected as parents.
+        grab = Grab.SelectOnly;
+        if (!CanMove() || !stemController || !holdGaugeImage || !holdGaugeCanvasObj || !Camera.main) return;
+
+        pickup ??= new PlantPickupMotion(transform, stemController.transform, pickupAnchor);
+        pickup.Begin(PointerOnPlane(Camera.main, transform.position));
+        grab = Grab.Pulling;
+        activePlants.Add(this);
         holdTime = 0f;
-        isHolding = true;
         holdGaugeImage.fillAmount = 0f;
         holdGaugeCanvasObj.SetActive(true);
+        holdGaugeImage.enabled = !FenceUIManager.Instance ||
+            !FenceUIManager.Instance.ShowHoldGauge(this, holdGaugeImage);
+    }
+
+    private static Vector3 PointerOnPlane(Camera camera, Vector3 origin)
+    {
+        Vector3 screen = Input.mousePosition;
+        screen.z = camera.WorldToScreenPoint(origin).z;
+        return camera.ScreenToWorldPoint(screen);
+    }
+
+    protected void Update()
+    {
+        if (grab == Grab.Idle) return;
+        if (grab == Grab.Settling)
+        {
+            if (pickup.Settle(Time.deltaTime)) grab = Grab.Idle;
+            return;
+        }
+        if (InteractionBlocked || !Camera.main || (grab != Grab.SelectOnly && !CanMove()))
+        {
+            CancelGrab();
+            return;
+        }
+        if (grab == Grab.SelectOnly) return;
+
+        float dt = Time.deltaTime;
+        holdTime += dt;
+        var pointer = PointerOnPlane(Camera.main, pickup.Origin);
+        if (grab == Grab.Pulling)
+        {
+            float progress = Mathf.Clamp01(holdTime / HoldDuration);
+            holdGaugeImage.fillAmount = progress;
+            pickup.Pull(pointer, progress, dt);
+            if (progress < 1f) return;
+            grab = Grab.Dragging;
+            // 뽑히는 순간 원래 칸에서 한 번만 재생한다. 뿌리 위치는 프리팹마다 다르다.
+            if (pickupDustPrefab)
+                Instantiate(pickupDustPrefab, pickup.RootPosition,
+                    Quaternion.identity, grid.GetSoilTransform(gridIndex));
+            pickup.Lift();
+        }
+        else
+        {
+            // Let the burst start at the planted pose before the first airborne frame.
+            pickup.Follow(pointer, dt);
+        }
+
+        if (holdGaugeCanvasObj.activeSelf && holdTime >= HoldDuration + .06f)
+            holdGaugeCanvasObj.SetActive(false);
+        // Only the artwork trails the pointer. Highlight and drop use the same raw hit.
+        grid.Highlighter.HighlightHoveredTile(grid.GetGridIndexFromPosition(Input.mousePosition));
     }
 
     private void OnMouseUp()
     {
-        if (isDragging)
+        if (grab == Grab.Idle || grab == Grab.Settling) return;
+        if (InteractionBlocked || !Camera.main || (grab != Grab.SelectOnly && !CanMove()))
         {
-            grid.Highlighter.ClearHoverHighlight();
-            grid.TryPlacePlant(this, Input.mousePosition);
-            FenceUIManager.Instance.SetFenceElements(plantID, this);
-            TryRootByDawn(); // 새벽: 이동 시 확률로 뿌리
-        }
-        else
-        {
-            if (ClickRouter.Instance.IsBlockedByUI || grid.isDraggingShovel || isFrozen || grid.Breeder.IsPointerOverBreedButton()) return;
-            grid.Breeder.RequestBreedSelect(this.gameObject);
+            CancelGrab();
+            return;
         }
 
-        isDragging = false;
-        isHolding = false;
-        holdTime = 0f;
-        holdGaugeImage.fillAmount = 0f;
-        holdGaugeCanvasObj.SetActive(false);
-        UpdateActiveState();
+        if (grab == Grab.Dragging)
+        {
+            Vector3 visible = pickup.RootPosition;
+            bool placed = grid.TryPlacePlant(this, Input.mousePosition);
+            SettleAtCurrentCell(visible);
+            FenceUIManager.Instance.SetFenceElements(plantID, this);
+            if (placed) TryRootByDawn();
+            return;
+        }
+
+        bool tap = grab == Grab.SelectOnly ||
+            (holdTime <= TapDuration && pickup.IsTap(PointerOnPlane(Camera.main, pickup.Origin)));
+        CancelGrab();
+        if (tap && !grid.Breeder.IsPointerOverBreedButton())
+            grid.Breeder.RequestBreedSelect(gameObject);
     }
 
-    private void StartDragging()
+    private void SettleAtCurrentCell(Vector3 visible)
     {
-        Debug.Log("식물 들기 성공");
-        isDragging = true;
+        float strength = Mathf.SmoothStep(0, 1, holdTime / HoldDuration);
+        pickup.Land(visible, strength);
+        grab = Grab.Settling;
+        activePlants.Remove(this);
+        holdGaugeImage.fillAmount = 0f;
+        holdGaugeCanvasObj.SetActive(false);
+    }
 
-        Vector3 pos = transform.position;
-        transform.position = new Vector3(pos.x, pos.y, pos.z - 0.1f);
-        UpdateActiveState();
+    private void CancelGrab()
+    {
+        if (grab == Grab.SelectOnly) grab = Grab.Idle;
+        if (grab != Grab.Pulling && grab != Grab.Dragging) return;
+        Vector3 visible = pickup.RootPosition;
+        if (grab == Grab.Dragging)
+        {
+            if (grid) grid.Highlighter.ClearHoverHighlight();
+            transform.position = pickup.Origin;
+        }
+        SettleAtCurrentCell(visible);
+    }
+
+    private void OnApplicationFocus(bool focused)
+    {
+        if (!focused) CancelGrab();
     }
 
     public override bool Die(DeathCause cause = DeathCause.Generic, Bug killer = null)
@@ -149,14 +180,6 @@ public abstract class MovablePlant : Plant
         HideGoldScouterImage();
         HideResistanceScouterImage();
         return base.Die(cause, killer);
-    }
-    private void FollowMouse()
-    {
-        Vector3 screenPos = Input.mousePosition;
-        screenPos.z = Camera.main.WorldToScreenPoint(transform.position).z;
-
-        Vector3 worldPos = Camera.main.ScreenToWorldPoint(screenPos);
-        transform.position = worldPos;
     }
 
     public void SetMovable(bool value, PlantValueChangeReason reason = PlantValueChangeReason.None)
@@ -235,23 +258,17 @@ public abstract class MovablePlant : Plant
         iceEffect.SetActive(val);
     }
 
-    private void UpdateActiveState()
-    {
-        if (isDragging)
-        {
-            activePlants.Add(this);
-        }
-        else
-        {
-            activePlants.Remove(this);
-        }
-    }
-
     protected override void OnDisable()
     {
         base.OnDisable();
-        isHolding = false;
-        isDragging = false;
+        if (grab == Grab.Dragging)
+        {
+            transform.position = pickup.Origin;
+            if (grid && grid.isActiveAndEnabled) grid.Highlighter.ClearHoverHighlight();
+        }
+        if (grab != Grab.Idle && stemController) pickup?.ResetPose();
+        if (holdGaugeCanvasObj) holdGaugeCanvasObj.SetActive(false);
+        grab = Grab.Idle;
         activePlants.Remove(this);
     }
 }

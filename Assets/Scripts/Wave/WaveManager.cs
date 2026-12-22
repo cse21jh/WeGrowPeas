@@ -81,6 +81,7 @@ public class WaveManager : MonoBehaviour
 
     // ================ Day/Night Effects ================
 
+    public float NightBlend { get; private set; }
 
 
     public IEnumerator StartNightCoroutine()
@@ -94,9 +95,11 @@ public class WaveManager : MonoBehaviour
             elapsed_night += Time.deltaTime;
             lcController.UpdateType(LightColorType.Night);
             lcController.time = Mathf.Clamp01(elapsed_night / waveDuration);
+            NightBlend = lcController.time;
             yield return null;
         }
         lcController.time = 1f; // Ensure it ends exactly at 1
+        NightBlend = 1f;
     }
 
     public IEnumerator StopNightCoroutine()
@@ -110,9 +113,11 @@ public class WaveManager : MonoBehaviour
             elapsed_day += Time.deltaTime;
             lcController.UpdateType(LightColorType.Day);
             lcController.time = Mathf.Clamp01(elapsed_day / waveDuration);
+            NightBlend = 1f - lcController.time;
             yield return null;
         }
         lcController.time = 1f; // Ensure it ends exactly at 1
+        NightBlend = 0f;
     }
 
 

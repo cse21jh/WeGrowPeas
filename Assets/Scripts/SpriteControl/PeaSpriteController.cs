@@ -18,8 +18,33 @@ public class PeaSpriteController : MonoBehaviour
     [SerializeField] private GameObject WindEffect;
     [SerializeField] private GameObject SweatEffect;
 
+    private bool useSpine;
+
+    internal void ShowSpineTrait(TraitType trait, int expression)
+    {
+        if (!useSpine)
+        {
+            useSpine = true;
+            StopAllCoroutines();
+            GetComponent<SpriteRenderer>().forceRenderingOff = true;
+            accessoryRenderer.forceRenderingOff = true;
+            accessoryRenderer_SUB.SetActive(false);
+            SweatEffect.SetActive(false);
+            if (WindEffect.TryGetComponent(out SpriteRenderer wind)) wind.sortingOrder = 0;
+            var face = transform.Find("peaFace");
+            if (face)
+            {
+                face.GetComponent<SpriteRenderer>().forceRenderingOff = true;
+                if (face.TryGetComponent(out Animator animator)) animator.enabled = false;
+            }
+        }
+        pairData_TraitFace = new Vector2((int)trait, expression);
+        WindEffect.SetActive(trait == TraitType.Wind);
+    }
+
     private void Start()
     {
+        if (useSpine) return;
         spriteRenderer = GetComponent<SpriteRenderer>();
         Animator[] anims = GetComponentsInChildren<Animator>();
         for(int i = 0; i < anims.Length; i++)
