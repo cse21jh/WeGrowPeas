@@ -35,7 +35,7 @@ public class Ladybug : Bug
     protected override void OnTriggerEnter(Collider obj)
     {
         Bug bug = obj.GetComponent<Bug>();
-        if (bug != null)
+        if (bug != null && !bug.IsAsleep) // 잠든 벌레는 건드리지 않는다
         {
             if (bug.GetType() != typeof(Ladybug))
             {

@@ -87,8 +87,34 @@ public sealed class BugSpawnState
         Elapsed += deltaTime;
         if (Elapsed <= todayInterval * (1f + modifiers.BugSpawnIntervalIncreasement) || !hasPlants) return 0;
         Elapsed = 0f;
-        return GameRun.Curse.BugFestival ? 2 : 1; // 저주: 벌레 대발생
+        return SpawnsPerInterval;
     }
+
+    /// <summary>
+    /// 낮을 일찍 넘겼을 때, 남은 시간 동안 <see cref="Tick"/>이 소환했을 벌레 수. 소환 주기도 그만큼 흘려보낸다.
+    /// 이 벌레들은 밤에 잠든 채로 나온다.
+    /// </summary>
+    public int SkipRest(float remainingSeconds, GridModifiers modifiers, bool hasPlants)
+    {
+        if (remainingSeconds <= 0f) return 0;
+
+        float interval = todayInterval * (1f + modifiers.BugSpawnIntervalIncreasement);
+        float untilFirst = Math.Max(0f, interval - Elapsed);
+        if (!hasPlants || interval <= 0f || remainingSeconds <= untilFirst)
+        {
+            Elapsed += remainingSeconds;
+            return 0;
+        }
+
+        // 첫 소환 뒤로는 주기를 넘길 때마다 한 번씩 (Tick과 같이 주기를 '넘어야' 나온다)
+        float afterFirst = remainingSeconds - untilFirst;
+        int times = (int)Math.Ceiling(afterFirst / interval);
+        Elapsed = afterFirst - (times - 1) * interval;
+        return times * SpawnsPerInterval;
+    }
+
+    // 저주(벌레 대발생)면 한 번에 두 마리
+    private static int SpawnsPerInterval => GameRun.Curse.BugFestival ? 2 : 1;
 
     /// <summary>소환할 종류의 번호. 무당벌레면 <see cref="Ladybug"/>.</summary>
     public static int RollKind(GridModifiers modifiers, int ladybugCount, int stage, int kindCount)
@@ -96,8 +122,12 @@ public sealed class BugSpawnState
         bool ladybug = GameRun.Rng.Bug.Range(0, 100) < modifiers.LadybugSpawnProbability * 100;
         // 무당벌레가 가득 찼으면 일반 벌레가 나온다
         if (ladybug && (modifiers.MaxLadybugCount <= 0 || ladybugCount < modifiers.MaxLadybugCount)) return Ladybug;
-        return GameRun.Rng.Bug.Range(0, Math.Min(BugSchedule.GetVarietyCount(stage), kindCount));
+        return RollHostileKind(stage, kindCount);
     }
+
+    /// <summary>무당벌레를 뺀 벌레 종류의 번호. 잠든 벌레는 이것으로 뽑는다.</summary>
+    public static int RollHostileKind(int stage, int kindCount)
+        => GameRun.Rng.Bug.Range(0, Math.Min(BugSchedule.GetVarietyCount(stage), kindCount));
 }
 
 public enum BugMove
@@ -121,6 +151,8 @@ public interface IBugTargets
 public sealed class BugMotion
 {
     private const float WanderX = 9f, WanderY = 5f;
+    // 잠든 벌레가 놓이는 범위. 화면 가장자리의 UI(위쪽 상태 바, 오른쪽 폰 버튼, 왼쪽 아래 삽)에 가리지 않는 안쪽이다.
+    private const float SleepX = 7.2f, SleepTop = 2.8f, SleepBottom = -4.4f;
     private const float ArriveDistance = 0.5f;
 
     private readonly BugMove move;
@@ -157,6 +189,17 @@ public sealed class BugMotion
             default: Position = new Vector2(-10f, GameRun.Rng.Bug.Range(-5f, 5f)); break;
         }
     }
+
+    /// <summary>잠든 채로 나타나는 자리. 낮에 벌레가 나타나는 가장자리 가운데 한 곳이고, 보고 잡을 수 있게 화면 안쪽이다.</summary>
+    public void PlaceAsleep()
+    {
+        PlaceAtRandomEdge();
+        MoveIntoSleepArea();
+    }
+
+    /// <summary>화면 밖이나 UI 뒤에 있으면 보고 잡을 수 있는 자리로 들인다.</summary>
+    public void MoveIntoSleepArea()
+        => Position = new Vector2(Mathf.Clamp(Position.x, -SleepX, SleepX), Mathf.Clamp(Position.y, SleepBottom, SleepTop));
 
     /// <summary>움직이기 시작할 때. 네펜데스에게서 풀려났을 때도 길을 새로 정한다.</summary>
     public void Begin()

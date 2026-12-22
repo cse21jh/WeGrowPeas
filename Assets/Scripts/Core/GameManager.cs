@@ -275,7 +275,9 @@ public class GameManager : Singleton<GameManager>
             });
         }
 
+        grid.Bugs.BeginNight(); // 낮을 스킵해 나오지 못한 벌레가 잠든 채로 나타난다
         yield return StartCoroutine(phoneManager.PhonePhase());
+        grid.Bugs.EndNight(); // 아침: 잡히지 않은 잠든 벌레는 사라진다
 
         gcController.ToggleGlow(false);
         yield return waveManager.StartCoroutine(waveManager.StopNightCoroutine());

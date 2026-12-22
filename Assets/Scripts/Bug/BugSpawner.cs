@@ -1,7 +1,10 @@
 ﻿using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>낮 동안의 벌레와 무당벌레 소환을 맡는다. 시간은 교배 진행 쪽에서 <see cref="Tick"/>으로 넘겨 준다.</summary>
+/// <summary>
+/// 벌레와 무당벌레 소환을 맡는다. 낮의 시간은 교배 진행 쪽에서 <see cref="Tick"/>으로 넘겨 준다.
+/// 낮을 스킵하면 남은 시간에 나왔을 벌레를 세어 두었다가(<see cref="SkipRestOfDay"/>) 밤에 잠든 채로 내보낸다.
+/// </summary>
 public class BugSpawner
 {
     private readonly PlantBoard board;
@@ -10,6 +13,10 @@ public class BugSpawner
     private readonly GameObject ladybugPrefab;
 
     private readonly BugSpawnState state = new BugSpawnState();
+
+    // 낮을 스킵해 나오지 못한 벌레 수. 밤이 시작될 때 잠든 채로 나온다.
+    private int sleepersTonight;
+    private readonly List<Bug> sleepers = new List<Bug>();
 
     public BugSpawner(PlantBoard board, GridModifiers modifiers, List<GameObject> bugPrefabs, GameObject ladybugPrefab)
     {
@@ -41,6 +48,34 @@ public class BugSpawner
 
         int kind = BugSpawnState.RollKind(modifiers, board.LadybugCount, stage, bugPrefabs.Count);
         Object.Instantiate(kind == BugSpawnState.Ladybug ? ladybugPrefab : bugPrefabs[kind]);
+    }
+
+    /// <summary>낮을 스킵했을 때: 남은 시간 동안 나왔을 벌레를 세어 둔다.</summary>
+    public void SkipRestOfDay(float remainingSeconds)
+    {
+        int count = state.SkipRest(remainingSeconds, modifiers, board.Plants.Count > 0);
+        if (GameManager.Instance.stage >= BugSchedule.AppearStage) sleepersTonight = count;
+    }
+
+    /// <summary>밤이 시작될 때: 세어 둔 벌레가 잠든 채로 나타난다. 잡으면 낮의 벌레와 같은 보상을 준다.</summary>
+    public void BeginNight()
+    {
+        int stage = GameManager.Instance.stage;
+        for (; sleepersTonight > 0; sleepersTonight--)
+        {
+            int kind = BugSpawnState.RollHostileKind(stage, bugPrefabs.Count);
+            Bug bug = Object.Instantiate(bugPrefabs[kind]).GetComponent<Bug>();
+            bug.SpawnAsleep();
+            sleepers.Add(bug);
+        }
+    }
+
+    /// <summary>아침이 될 때: 잡히지 않은 잠든 벌레는 보상 없이 사라진다.</summary>
+    public void EndNight()
+    {
+        foreach (Bug bug in sleepers)
+            if (bug != null) bug.VanishAtMorning();
+        sleepers.Clear();
     }
 
     public void Save(GridSave save)

@@ -22,18 +22,28 @@ public class Bug : MonoBehaviour, IBug
     protected float hitRange;
     protected bool isDie = false;
     protected bool isHit = false;
-    
+
+    /// <summary>
+    /// 잠든 벌레인가. 낮을 스킵해 나오지 못한 벌레가 밤에 이 상태로 나타난다.
+    /// 움직이거나 먹지 않고, 잡으면 보상을 주며, 아침이 되면 보상 없이 사라진다.
+    /// </summary>
+    public bool IsAsleep { get; private set; }
 
     private float rotationOffset = -90f;
 
     private static GameObject s_bugKillerPrefab;
     private static GameObject s_warningPrefab;
+    private static GameObject s_sleepEffectPrefab;
     private static EconomyManager s_economyManager;
     private static Grid s_grid;
     private static Camera s_mainCamera;
 
     private GameObject bugKiller;
     private GameObject WarningSign;
+    private GameObject sleepEffect;
+
+    // 잠든 표시가 나오는 머리의 자리. 벌레 기준이고, 벌레 스프라이트는 위쪽이 머리다.
+    private static readonly Vector3 SleepEffectHead = new Vector3(0f, 0.7f, 0f);
 
     protected Coroutine movingCoroutine;
 
@@ -49,6 +59,7 @@ public class Bug : MonoBehaviour, IBug
     {
         if (s_bugKillerPrefab == null) s_bugKillerPrefab = Resources.Load<GameObject>(ResourcePaths.BugKillerPrefab);
         if (s_warningPrefab == null) s_warningPrefab = Resources.Load<GameObject>(ResourcePaths.WarningPrefab);
+        if (s_sleepEffectPrefab == null) s_sleepEffectPrefab = Resources.Load<GameObject>(ResourcePaths.BugSleepEffectPrefab);
         if (s_economyManager == null) s_economyManager = FindAnyObjectByType<EconomyManager>();
         if (s_grid == null) s_grid = FindAnyObjectByType<Grid>();
         if (s_mainCamera == null) s_mainCamera = Camera.main;
@@ -73,11 +84,39 @@ public class Bug : MonoBehaviour, IBug
         InitBug();
     }
 
+    /// <summary>소환한 직후(Start 전)에 부른다. 경고 없이 화면 안에서 잠든 채로 나타난다.</summary>
+    public void SpawnAsleep() => IsAsleep = true;
+
     protected virtual void InitBug()
     {
+        if (IsAsleep)
+        {
+            Motion.PlaceAsleep();
+            transform.position = Motion.Position;
+            transform.rotation = Quaternion.Euler(0f, 0f, GameRun.Rng.Bug.Range(0f, 360f)); // 제각각 다른 쪽을 보고 눕는다
+            ShowAsleep();
+            return;
+        }
+
         Motion.PlaceAtRandomEdge();
         transform.position = Motion.Position;
         StartCoroutine(Warning());
+    }
+
+    // 잠든 모습. 잠든 스프라이트가 준비되면 여기서 바꾼다. 지금은 애니메이션을 멈추고 머리 위에 잠든 표시를 띄운다.
+    // 잠든 표시는 프리팹(ResourcePaths.BugSleepEffectPrefab)째로 바꿀 수 있다. 벌레가 어느 쪽으로 누워도 표시는 똑바로 선다.
+    private void ShowAsleep()
+    {
+        foreach (Animator animator in GetComponentsInChildren<Animator>(true)) animator.speed = 0f;
+
+        if (sleepEffect == null && s_sleepEffectPrefab != null)
+            sleepEffect = Instantiate(s_sleepEffectPrefab, transform.TransformPoint(SleepEffectHead), Quaternion.identity);
+    }
+
+    // 잡히거나 사라지기 시작하면 잠든 표시도 바로 끝낸다
+    private void HideSleepEffect()
+    {
+        if (sleepEffect != null) Destroy(sleepEffect);
     }
 
     protected virtual void Update()
@@ -164,11 +203,23 @@ public class Bug : MonoBehaviour, IBug
         Destroy(WarningSign, delay);
     }
 
+    // 벌레가 잡히거나 사라지면 경고도 바로 끝낸다
+    private void HideWarningSign()
+    {
+        if (WarningSign != null) Destroy(WarningSign);
+    }
+
+    protected virtual void OnDestroy()
+    {
+        HideWarningSign();
+        HideSleepEffect();
+    }
+
 
     protected virtual void OnTriggerEnter(Collider obj)
     {
         Plant plant = obj.gameObject.GetComponent<Plant>();
-        if (plant != null && !isDie)
+        if (plant != null && !isDie && !IsAsleep)
         {
             touched = plant;
             if (plant is Nepenthes) plant.PlaySpineAction();
@@ -219,10 +270,27 @@ public class Bug : MonoBehaviour, IBug
         { 
             grid.killBugCount++;
             isDie = true;
+            HideWarningSign();
+            HideSleepEffect();
             BugRules.Reward(this, gold);
             yield return StartCoroutine(Vanish());
             Destroy(this.gameObject);
         }
+    }
+
+    /// <summary>아침이 되어 잠든 벌레가 사라진다. 잡힌 것이 아니므로 보상도 처치 기록도 없다.</summary>
+    public void VanishAtMorning()
+    {
+        if (isDie) return;
+        isDie = true;
+        HideSleepEffect();
+        StartCoroutine(VanishThenDestroy());
+    }
+
+    private IEnumerator VanishThenDestroy()
+    {
+        yield return StartCoroutine(Vanish());
+        Destroy(gameObject);
     }
 
     protected IEnumerator ShowBugKiller()
