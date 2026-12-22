@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// 벌레와 무당벌레 소환을 맡는다. 낮의 시간은 교배 진행 쪽에서 <see cref="Tick"/>으로 넘겨 준다.
-/// 낮을 스킵하면 남은 시간에 나왔을 벌레를 세어 두었다가(<see cref="SkipRestOfDay"/>) 밤에 잠든 채로 내보낸다.
+/// 밤에는 낮에 남은 벌레가 잠들고, 낮을 스킵해 나오지 못한 벌레(<see cref="SkipRestOfDay"/>)도 잠든 채로 나온다.
 /// </summary>
 public class BugSpawner
 {
@@ -57,9 +57,15 @@ public class BugSpawner
         if (GameManager.Instance.stage >= BugSchedule.AppearStage) sleepersTonight = count;
     }
 
-    /// <summary>밤이 시작될 때: 세어 둔 벌레가 잠든 채로 나타난다. 잡으면 낮의 벌레와 같은 보상을 준다.</summary>
+    /// <summary>
+    /// 밤이 시작될 때: 낮에 남아 있던 벌레는 그 자리에서 잠들고, 세어 둔 벌레는 잠든 채로 나타난다.
+    /// 잡으면 낮의 벌레와 같은 보상을 준다.
+    /// </summary>
     public void BeginNight()
     {
+        foreach (Bug bug in Object.FindObjectsByType<Bug>(FindObjectsSortMode.None))
+            if (bug.FallAsleep()) sleepers.Add(bug);
+
         int stage = GameManager.Instance.stage;
         for (; sleepersTonight > 0; sleepersTonight--)
         {
@@ -70,7 +76,7 @@ public class BugSpawner
         }
     }
 
-    /// <summary>아침이 될 때: 잡히지 않은 잠든 벌레는 보상 없이 사라진다.</summary>
+    /// <summary>아침이 될 때: 밤새 잡히지 않은 벌레는 보상 없이 사라진다.</summary>
     public void EndNight()
     {
         foreach (Bug bug in sleepers)

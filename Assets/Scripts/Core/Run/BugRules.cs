@@ -197,7 +197,7 @@ public sealed class BugMotion
         MoveIntoSleepArea();
     }
 
-    /// <summary>화면 밖이나 UI 뒤에 있으면 보고 잡을 수 있는 자리로 들인다.</summary>
+    /// <summary>화면 밖이나 UI 뒤에 있으면 보고 잡을 수 있는 자리로 들인다. 낮에 남은 벌레가 잠들 때도 쓴다.</summary>
     public void MoveIntoSleepArea()
         => Position = new Vector2(Mathf.Clamp(Position.x, -SleepX, SleepX), Mathf.Clamp(Position.y, SleepBottom, SleepTop));
 

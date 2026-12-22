@@ -5,6 +5,7 @@ using UnityEngine;
 public class Ladybug : Bug
 {
     protected override BugMove Move => BugMove.Wander;
+    protected override bool SleepsAtNight => false;
 
     protected override void Start()
     {

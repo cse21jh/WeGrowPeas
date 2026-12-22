@@ -122,6 +122,9 @@ public sealed partial class RunSimulator : IBugTargets
             for (int count = bugSpawn.Tick(StepSeconds, field.Modifiers, field.Board.States.Count > 0); count > 0; count--) SpawnBug();
             if (bugs.Count > 0) StepBugs();
         }
+
+        // 낮에 남은 벌레는 밤에 잠들었다가 아침에 보상 없이 사라진다. 봇은 밤에 벌레를 잡지 않는다.
+        bugs.RemoveAll(bug => !bug.isLadybug);
     }
 
     private void SpawnBug()

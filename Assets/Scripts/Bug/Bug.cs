@@ -24,10 +24,15 @@ public class Bug : MonoBehaviour, IBug
     protected bool isHit = false;
 
     /// <summary>
-    /// 잠든 벌레인가. 낮을 스킵해 나오지 못한 벌레가 밤에 이 상태로 나타난다.
+    /// 잠든 벌레인가. 밤이 되면 낮에 남아 있던 벌레가 잠들고, 낮을 스킵해 나오지 못한 벌레도 잠든 채로 나타난다.
     /// 움직이거나 먹지 않고, 잡으면 보상을 주며, 아침이 되면 보상 없이 사라진다.
     /// </summary>
     public bool IsAsleep { get; private set; }
+    /// <summary>밤에 잠드는 벌레인가. 무당벌레는 잠들지 않는다.</summary>
+    protected virtual bool SleepsAtNight => true;
+
+    // 경고가 뜨는 범위. 벌레가 들어올 화면 가장자리의 안쪽이고, 모서리에서도 화면 밖으로 잘리지 않는다.
+    private const float WarningMaxX = 8f, WarningMaxY = 4f;
 
     private float rotationOffset = -90f;
 
@@ -86,6 +91,21 @@ public class Bug : MonoBehaviour, IBug
 
     /// <summary>소환한 직후(Start 전)에 부른다. 경고 없이 화면 안에서 잠든 채로 나타난다.</summary>
     public void SpawnAsleep() => IsAsleep = true;
+
+    /// <summary>밤이 되어 그 자리에서 잠든다. 화면 밖이나 UI 뒤에 있었으면 보고 잡을 수 있는 자리로 들어온다.</summary>
+    /// <returns>잠들었으면 true. 이미 잠들었거나 죽는 중이거나 잠들지 않는 벌레면 false.</returns>
+    public bool FallAsleep()
+    {
+        if (IsAsleep || isDie || !SleepsAtNight) return false;
+
+        IsAsleep = true;
+        HideWarningSign();
+        Motion.Position = transform.position;
+        Motion.MoveIntoSleepArea();
+        ApplyMotion();
+        ShowAsleep();
+        return true;
+    }
 
     protected virtual void InitBug()
     {
@@ -147,7 +167,8 @@ public class Bug : MonoBehaviour, IBug
         Motion.Begin();
         yield return null;
 
-        while (Motion.Step(Time.deltaTime, grid.Breeder.GetIsBreeding() && !isDie && !isHit, Targets))
+        // 잠든 동안에는 그 자리에 머문다
+        while (IsAsleep || Motion.Step(Time.deltaTime, grid.Breeder.GetIsBreeding() && !isDie && !isHit, Targets))
         {
             ApplyMotion();
             yield return null;
@@ -176,26 +197,10 @@ public class Bug : MonoBehaviour, IBug
     private void ShowWarningSign()
     {
         WarningSign = Instantiate(s_warningPrefab);
-        Vector3 pos = this.transform.position;
-
-        switch (Motion.Edge)
-        {
-            case 0:
-                pos.y += -2f;
-                break;
-            case 1:
-                pos.x += -2f;
-                break;
-            case 2:
-                pos.y += 2f;
-                break;
-            case 3:
-                pos.x += 2f;
-                break;
-        }
+        Vector3 pos = transform.position;
+        pos.x = Mathf.Clamp(pos.x, -WarningMaxX, WarningMaxX);
+        pos.y = Mathf.Clamp(pos.y, -WarningMaxY, WarningMaxY);
         WarningSign.transform.position = pos;
-        return;
-        
     }
 
     protected void DestroyWarningSign(float delay)
