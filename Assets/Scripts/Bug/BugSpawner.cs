@@ -53,8 +53,9 @@ public class BugSpawner
     /// <summary>낮을 스킵했을 때: 남은 시간 동안 나왔을 벌레를 세어 둔다.</summary>
     public void SkipRestOfDay(float remainingSeconds)
     {
+        // 소환 주기는 벌레가 등장하기 전에도 흐른다. 등장 전이면 세기만 하고 내보내지 않는다.
         int count = state.SkipRest(remainingSeconds, modifiers, board.Plants.Count > 0);
-        if (GameManager.Instance.stage >= BugSchedule.AppearStage) sleepersTonight = count;
+        sleepersTonight = GameManager.Instance.stage >= BugSchedule.AppearStage ? count : 0;
     }
 
     /// <summary>

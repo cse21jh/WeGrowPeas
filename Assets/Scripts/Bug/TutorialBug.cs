@@ -33,7 +33,6 @@ public class TutorialBug : Bug
     protected override void InitBug()
     {
         SetFixedPosition();
-        Motion.Edge = 1;
         StartCoroutine(Moving());
     }
 

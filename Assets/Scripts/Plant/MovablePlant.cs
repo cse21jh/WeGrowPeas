@@ -52,10 +52,14 @@ public abstract class MovablePlant : Plant
     private bool InteractionBlocked => !grid || isDying || isFrozen || grid.isDraggingShovel ||
         !grid.IsFarmTime || (ClickRouter.Instance && ClickRouter.Instance.IsBlockedByUI);
 
+    // 누르는 순간과 탭으로 고를 때만 묻는다. 이미 끌고 있는 식물은 열린 폰 위를 지나가도 놓치지 않는다.
+    private bool PressBlocked => (ClickRouter.Instance && !ClickRouter.Instance.CanPressFarm) ||
+        grid.Breeder.IsPointerOverBreedButton();
+
     private void OnMouseDown()
     {
         if (!isActiveAndEnabled || grab == Grab.Pulling || grab == Grab.Dragging) return;
-        if (InteractionBlocked || grid.Breeder.IsPointerOverBreedButton()) return;
+        if (InteractionBlocked || PressBlocked) return;
         if (grab == Grab.Settling) pickup.ResetPose();
         // Rooted plants can still be selected as parents.
         grab = Grab.SelectOnly;
@@ -144,7 +148,7 @@ public abstract class MovablePlant : Plant
         bool tap = grab == Grab.SelectOnly ||
             (holdTime <= TapDuration && pickup.IsTap(PointerOnPlane(Camera.main, pickup.Origin)));
         CancelGrab();
-        if (tap && !grid.Breeder.IsPointerOverBreedButton())
+        if (tap && !PressBlocked)
             grid.Breeder.RequestBreedSelect(gameObject);
     }
 

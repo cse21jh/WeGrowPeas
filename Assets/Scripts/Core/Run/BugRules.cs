@@ -175,13 +175,10 @@ public sealed class BugMotion
 
     public float Speed { get; }
     public Vector2 Position { get; set; }
-    /// <summary>나타난 화면 가장자리. 위, 오른쪽, 아래, 왼쪽.</summary>
-    public int Edge { get; set; }
-
+    /// <summary>화면 가장자리 네 곳(위, 오른쪽, 아래, 왼쪽) 가운데 한 곳의 바깥에 놓는다.</summary>
     public void PlaceAtRandomEdge()
     {
-        Edge = GameRun.Rng.Bug.Range(0, 4);
-        switch (Edge)
+        switch (GameRun.Rng.Bug.Range(0, 4))
         {
             case 0: Position = new Vector2(GameRun.Rng.Bug.Range(-9f, 9f), 6f); break;
             case 1: Position = new Vector2(10f, GameRun.Rng.Bug.Range(-5f, 5f)); break;

@@ -473,6 +473,18 @@ public class PhoneManager : Singleton<PhoneManager>
 
     private bool CanOpenPhone => GameManager.Instance?.Tutorial?.CanOpenPhone != false;
 
+    /// <summary>마우스가 열려 있는 폰 위에 있는가. 폰을 누른 클릭이 그 뒤의 밭에 닿지 않게 하는 데 쓴다.</summary>
+    public bool IsPointerOverPhone => IsOverPhone(Input.mousePosition);
+
+    public bool IsOverPhone(Vector2 screenPoint)
+    {
+        if (!_isOpen || phoneRoot == null || !phoneRoot.activeInHierarchy) return false;
+
+        Canvas canvas = phoneRoot.GetComponentInParent<Canvas>();
+        Camera uiCamera = canvas != null && canvas.renderMode != RenderMode.ScreenSpaceOverlay ? canvas.worldCamera : null;
+        return RectTransformUtility.RectangleContainsScreenPoint((RectTransform)phoneRoot.transform, screenPoint, uiCamera);
+    }
+
     public bool CanOpenApp(int index) => GameManager.Instance?.Tutorial?.CanOpenApp(index) != false;
 
     public bool TryAccessApp(int index)
