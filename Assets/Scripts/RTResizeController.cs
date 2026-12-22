@@ -8,6 +8,35 @@ public class RTResizeController : MonoBehaviour
     [SerializeField] private RenderTexture[] rtArray;
     [SerializeField] private Camera[] camArray;
 
+    private Camera plantOutlineCamera;
+    private RawImage plantOutlineImage;
+
+    private void Awake()
+    {
+        // 벌레용 RT도 같은 캔버스에 있다. 식물 전용 카메라와 그 출력을 쓰는 이미지만 묶는다.
+        int mask = LayerMask.GetMask("Outline");
+        foreach (var cam in camArray)
+        {
+            if (cam == null || cam.cullingMask != mask || cam.targetTexture == null) continue;
+            foreach (var image in GetComponentsInChildren<RawImage>(true))
+            {
+                if (image.texture != cam.targetTexture) continue;
+                plantOutlineCamera = cam;
+                plantOutlineImage = image;
+                return;
+            }
+        }
+    }
+
+    private void LateUpdate()
+    {
+        // 클릭과 배치 미리보기가 모두 끝난 프레임부터 카메라 후처리와 전체 화면 합성을 생략한다.
+        if (plantOutlineCamera == null || plantOutlineImage == null) return;
+        bool visible = Plant.HasActiveOutline;
+        if (plantOutlineCamera.enabled != visible) plantOutlineCamera.enabled = visible;
+        if (plantOutlineImage.enabled != visible) plantOutlineImage.enabled = visible;
+    }
+
     /// <summary>외곽선 RT 해상도 배율. <see cref="GraphicsQuality"/>가 정한다.</summary>
     public static float OutlineResolutionScale = 1f;
 

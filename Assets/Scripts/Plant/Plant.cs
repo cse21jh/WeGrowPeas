@@ -104,9 +104,12 @@ public abstract class Plant : MonoBehaviour
 
     [SerializeField] private GameObject appearEffect;
 
-    [SerializeField] private string[] defaultLayerObj;
-    [SerializeField] private string[] uiobjLayerObj;
+    [SerializeField] private string[] defaultLayerObj = Array.Empty<string>();
+    [SerializeField] private string[] uiobjLayerObj = Array.Empty<string>();
 
+    private static readonly HashSet<Plant> outlinedPlants = new();
+    internal static bool HasActiveOutline => outlinedPlants.Count != 0;
+    private List<GameObject> outlineTargets;
 
     [SerializeField] protected PriceTagController priceSign;
     [SerializeField] protected StemController stemController;
@@ -158,6 +161,8 @@ public abstract class Plant : MonoBehaviour
 
     public virtual void SetTrait(List<GeneticTrait> newTraits)
     {
+        // StemController가 형질에 맞는 자식 이펙트를 추가할 수 있다.
+        outlineTargets = null;
         traits = newTraits;
 
         BreedingRules.CompletePairs(traits, (trait, genetics) => GetResistanceBasedOnGenetics(trait, genetics));
@@ -295,14 +300,28 @@ public abstract class Plant : MonoBehaviour
 
     public virtual void MakeSelectedSprite()
     {
+        if (IsSelected) return;
         IsSelected = true;
-        ChangeLayerOfAllChild(gameObject, "Outline"); // "Outline" 레이어로 변경
+        SetOutlineLayer(LayerMask.NameToLayer("Outline"));
+        if (isActiveAndEnabled) outlinedPlants.Add(this);
     }
 
     public virtual void MakeDefaultSprite()
     {
+        if (!IsSelected) return;
         IsSelected = false;
-        ChangeLayerOfAllChild(gameObject, "Default"); // "Default" 레이어로 변경
+        SetOutlineLayer(LayerMask.NameToLayer("Default"));
+        outlinedPlants.Remove(this);
+    }
+
+    private void OnEnable()
+    {
+        if (IsSelected) outlinedPlants.Add(this);
+    }
+
+    protected virtual void OnDisable()
+    {
+        outlinedPlants.Remove(this);
     }
 
     // 저주(꽃가루 실종): 교배 가능 여부 설정. 불가 시 어둡게 표시.
@@ -315,29 +334,30 @@ public abstract class Plant : MonoBehaviour
             if (sr != null) sr.color = tint;
     }
 
-    private void ChangeLayerOfAllChild(GameObject obj, string layerName)
+    private void SetOutlineLayer(int layer)
     {
-        obj.layer = LayerMask.NameToLayer(layerName);
-
-        foreach (string str in defaultLayerObj)
+        // 형질 효과까지 붙은 첫 선택 시점에만 이름을 확인한다. 비활성 자식도 함께 전환한다.
+        if (outlineTargets == null)
         {
-            if (obj.name == str)
+            var children = GetComponentsInChildren<Transform>(true);
+            outlineTargets = new List<GameObject>(children.Length);
+            int defaultLayer = LayerMask.NameToLayer("Default");
+            int uiLayer = LayerMask.NameToLayer("UIObjects");
+            foreach (var child in children)
             {
-                obj.layer = LayerMask.NameToLayer("Default"); // 레이어 변경하지 않음 - 즉, "Default" 레이어로 변경
+                var obj = child.gameObject;
+                string childName = obj.name;
+                if (Array.IndexOf(uiobjLayerObj, childName) >= 0)
+                    obj.layer = uiLayer;
+                else if (Array.IndexOf(defaultLayerObj, childName) >= 0)
+                    obj.layer = defaultLayer;
+                else
+                    outlineTargets.Add(obj);
             }
         }
-        foreach (string str in uiobjLayerObj)
-        {
-            if (obj.name == str)
-            {
-                obj.layer = LayerMask.NameToLayer("UIObjects"); // 레이어 변경하지 않음 - 즉, "uiObjects" 레이어로 변경
-            }
-        }
 
-        foreach (Transform child in obj.transform)
-        {
-            ChangeLayerOfAllChild(child.gameObject, layerName);
-        }
+        foreach (var obj in outlineTargets)
+            if (obj != null) obj.layer = layer;
     }
 
 

@@ -247,8 +247,9 @@ public abstract class MovablePlant : Plant
         }
     }
 
-    private void OnDisable()
+    protected override void OnDisable()
     {
+        base.OnDisable();
         isHolding = false;
         isDragging = false;
         activePlants.Remove(this);
