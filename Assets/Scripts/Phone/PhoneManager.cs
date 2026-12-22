@@ -387,18 +387,18 @@ public class PhoneManager : Singleton<PhoneManager>
 
         if (tutorial != null) skipPhoneTime = false;
         skipPhoneTimeButton.SetActive(true);
-        phoneTimer = GetMaxPhoneTimer();
+        bool hasTimeLimit = HasNightTimeLimit;
+        phoneTimer = hasTimeLimit ? GetMaxPhoneTimer() : 0f;
         phoneTimerUI.StartPhoneTimer();
 
         // 세금 미납 경고: 국세청(Tax) 앱 아이콘에 빨간 red dot(Mandatory)을 띄우되,
-        // pauseIfMandatory:false 로 게임은 멈추지 않게 한다(밤 타이머는 계속 흘러 실패 판정 가능).
+        // pauseIfMandatory:false 로 게임은 멈추지 않게 한다(미납인 채로도 밤을 넘길 수 있다).
         // 납부 시 TaxApp에서 None으로 해제.
         if (tutorial == null && IsTaxUnpaidNight())
             UpdateAppAlarmState(AppKey.Tax, AlarmState.Mandatory, pauseIfMandatory: false);
 
-        bool _warned15s = false;
-        //int rerollCount = 0;
-        while (!skipPhoneTime && (phoneTimer > 0))
+        // 제한 시간이 없는 밤은 스킵해야만 끝난다
+        while (!skipPhoneTime && (!hasTimeLimit || phoneTimer > 0))
         {
             if (GameManager.Instance.GetGameIsStopped())
             {
@@ -406,20 +406,7 @@ public class PhoneManager : Singleton<PhoneManager>
                 continue;
             }
 
-            phoneTimer -= Time.deltaTime;
-
-            if (tutorial == null && phoneTimer < 15f && !_warned15s)
-            {
-                _warned15s = true;
-
-                PhoneNotificationBus.OnShow?.Invoke(
-                    new PhoneNotificationData
-                    {
-                        title = Loc.T("game.phone.night_title"),
-                        message = Loc.T("game.phone.night_message"),
-                        duration = 5f
-                    });
-            }
+            if (hasTimeLimit) phoneTimer -= Time.deltaTime;
 
             if (GameInput.GetDown(GameAction.Skip))
             {
@@ -462,14 +449,14 @@ public class PhoneManager : Singleton<PhoneManager>
         phoneTimerUI = timerUI;
     }
 
+    /// <summary>
+    /// 밤에 제한 시간이 있는가. 본편의 밤은 제한 없이 스킵으로만 넘어가고, 튜토리얼의 밤만 시간이 흐른다.
+    /// </summary>
+    public bool HasNightTimeLimit => GameManager.Instance == null || GameManager.Instance.Tutorial != null;
+
+    /// <summary>제한 시간이 있는 밤의 길이(초). <see cref="HasNightTimeLimit"/>일 때만 의미가 있다.</summary>
     public float GetMaxPhoneTimer()
-    {
-        if (GameManager.Instance?.Tutorial != null) return TutorialChapter.PhoneSeconds;
-        float ratio = IsPhonePhase ? GameRun.Curse.InsomniaFreeTimeRatio : 1f;
-        if (GameManager.Instance != null)
-            return GameManager.Instance.grid.Breeder.GetMaxBreedTimer() * ratio;
-        return 30f * ratio;
-    }
+        => GameManager.Instance?.Tutorial != null ? TutorialChapter.PhoneSeconds : 30f;
 
     public void SkipPhoneTime()
     {

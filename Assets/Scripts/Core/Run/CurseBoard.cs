@@ -75,11 +75,17 @@ public sealed class CurseBoard
     {
         var valid = new List<CurseScriptable>();
         foreach (CurseScriptable curse in seasonalPool)
-            if (curse != null && tomorrow >= curse.unlockStage) valid.Add(curse);
+            if (curse != null && tomorrow >= curse.unlockStage && !IsRetired(curse)) valid.Add(curse);
         if (valid.Count == 0) return;
 
         Force(valid[GameRun.Rng.Curse.Range(0, valid.Count)], Level);
     }
+
+    /// <summary>
+    /// 더 나오지 않는 저주인가. 뽑지도 않고 도감에도 보이지 않는다. 이미 걸린 세이브는 그대로 불러온다.
+    /// 불면증(206)은 밤의 제한 시간을 줄이는 저주인데, 밤에 제한 시간이 없어져 새 효과가 정해질 때까지 뺀다.
+    /// </summary>
+    public static bool IsRetired(CurseScriptable curse) => curse.curseId == "206";
 
     /// <summary>저주 하나를 건다. 효과는 <see cref="Apply"/>에서 시작된다.</summary>
     public CurseInstance Force(CurseScriptable data, int level)

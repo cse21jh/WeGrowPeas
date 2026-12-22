@@ -55,11 +55,16 @@ public class TimerUI : MonoBehaviour
     {
         if (countdownRoutine != null)
         {
-            if (GameManager.Instance != null)
-                maxBreedingTime = (int)GameManager.Instance.phoneManager.GetMaxPhoneTimer();
             StopCoroutine(countdownRoutine);
+            countdownRoutine = null;
         }
 
+        // 제한 시간이 없는 밤은 세지 않고 빈 타임바만 보여 준다
+        if (!HasNightTimeLimit)
+        {
+            ShowUntimedNight();
+            return;
+        }
 
         if (GameManager.Instance != null)
             maxBreedingTime = (int)GameManager.Instance.phoneManager.GetMaxPhoneTimer();
@@ -67,6 +72,16 @@ public class TimerUI : MonoBehaviour
             maxBreedingTime = 30;
 
         countdownRoutine = StartCoroutine(PhoneCountdown());
+    }
+
+    private static bool HasNightTimeLimit
+        => GameManager.Instance == null || GameManager.Instance.phoneManager.HasNightTimeLimit;
+
+    private void ShowUntimedNight()
+    {
+        textTimer.text = "";
+        textTimer.color = Color.white;
+        breedTimerController.SetFill(0f);
     }
 
     // 세금 압류 유예용 카운트다운(고정 초). 폰 타이머와 동일 UI 재사용.
@@ -118,6 +133,11 @@ public class TimerUI : MonoBehaviour
             textTimer.color = Color.black;
             StopCoroutine(countdownRoutine);
         }
+        else if (!HasNightTimeLimit)
+        {
+            // 제한 시간이 없던 밤이 끝났다: 밤이 다 지나간 모양으로 채운다
+            breedTimerController.SetFill(1f);
+        }
     }
 
     public void UpdateMaxTimerCount()
@@ -129,7 +149,9 @@ public class TimerUI : MonoBehaviour
 
     public void UpdatePhoneMaxTimerCount()
     {
-        if(GameManager.Instance != null)
+        if (!HasNightTimeLimit)
+            textTimer.text = "";
+        else if (GameManager.Instance != null)
             textTimer.text = $"{(int)GameManager.Instance.phoneManager.GetMaxPhoneTimer()}s";
         else
             textTimer.text = $"30s";

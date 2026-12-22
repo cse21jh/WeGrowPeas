@@ -102,7 +102,7 @@ public static class CodexCatalog
         var list = new List<CodexEntry>();
         foreach (var c in Resources.LoadAll<CurseScriptable>(ResourcePaths.CodexCurses))
         {
-            if (c == null) continue;
+            if (c == null || CurseBoard.IsRetired(c)) continue;
             var sb = new StringBuilder();
             sb.AppendLine(Loc.T(c.curseType == CurseType.Seasonal ? "game.codex.curse_seasonal" : "game.codex.curse_temporal"));
             if (!string.IsNullOrEmpty(c.LocalizedDescription)) sb.AppendLine(c.LocalizedDescription);
