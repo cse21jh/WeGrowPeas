@@ -20,7 +20,7 @@ public interface IFieldActions
     void Root(PlantState plant);
     /// <summary>형질 값을 직접 고친 뒤 황금 여부와 표시를 다시 맞춘다.</summary>
     void RefreshTraits(PlantState plant);
-    PlantState SpawnCopy(List<GeneticTrait> traits, int cell, bool benignMutation);
+    PlantState SpawnCopy(List<GeneticTrait> traits, int taste, int cell, bool benignMutation);
     void AddBonusMultiplier(PlantState plant, int amount);
 }
 
@@ -155,7 +155,10 @@ public static class DayRules
             && GameRun.Rng.Field.Range(0f, 100f) < BreedingRules.GetMutationChancePercent(field.Modifiers);
         if (benign) BreedingRules.ApplyBenignResistance(traits);
 
-        PlantState child = actions.SpawnCopy(traits, cell, benign);
+        // 자가번식한 자식의 맛은 부모 맛에서 조금 달라진다
+        int taste = TasteRules.Inherit(peanut.Taste, peanut.Taste, field.Modifiers, GameRun.Rng.Field);
+
+        PlantState child = actions.SpawnCopy(traits, taste, cell, benign);
 
         // 왕위 계승: 부모 가격 배율의 일부를 물려준다
         float inheritRatio = field.Modifiers.SuccessionInheritRatio;

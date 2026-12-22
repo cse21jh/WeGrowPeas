@@ -47,6 +47,8 @@ public class GridModifiers
     public float ActiveShellProbability { get; private set; } = 0f; // 활성형 껍질: 미교배 식물의 자가번식 확률 가산
     public float SuccessionInheritRatio { get; private set; } = 0f; // 왕위 계승: 자가번식 시 계승되는 가격 배율 비율
     public int LandAndBeanLevel { get; private set; } = 0; // 땅과 콩: 웨이브 후 뿌리 확률 +10%p/구매 + 뿌리내린 식물 가격 +10%p/구매
+    // 맛 유전: 변동값(TasteRules.MinOffset~MaxOffset)마다 기본 추첨 가중치에 더해진 값
+    private readonly float[] tasteOffsetWeightBonus = new float[TasteRules.OffsetCount];
 
     /// <summary><see cref="Load"/>와 짝이다. 저장 파일의 필드 이름은 바꾸지 않는다.</summary>
     public void Save(GridSave save)
@@ -92,6 +94,7 @@ public class GridModifiers
         save.activeShellProbability = ActiveShellProbability;
         save.successionInheritRatio = SuccessionInheritRatio;
         save.landAndBeanLevel = LandAndBeanLevel;
+        save.tasteOffsetWeightBonus = (float[])tasteOffsetWeightBonus.Clone();
     }
 
     public void Load(GridSave saveData)
@@ -137,6 +140,11 @@ public class GridModifiers
         ActiveShellProbability = saveData.activeShellProbability;
         SuccessionInheritRatio = saveData.successionInheritRatio;
         LandAndBeanLevel = saveData.landAndBeanLevel;
+
+        // 이 값이 없던 세이브는 기본 가중치로 둔다
+        float[] savedTasteWeights = saveData.tasteOffsetWeightBonus;
+        for (int i = 0; i < tasteOffsetWeightBonus.Length; i++)
+            tasteOffsetWeightBonus[i] = savedTasteWeights != null && i < savedTasteWeights.Length ? savedTasteWeights[i] : 0f;
     }
     public void AddBugSpeedDcreasement(float value)
     {
@@ -371,5 +379,16 @@ public class GridModifiers
     public void AddLandAndBeanLevel(int value)
     {
         LandAndBeanLevel += value;
+    }
+
+    /// <summary>맛 유전에서 이 변동값(-2~+1)이 뽑힐 가중치. 아이템이 없으면 모두 같다.</summary>
+    public float GetTasteOffsetWeight(int offset)
+        => Mathf.Max(0f, TasteRules.BaseOffsetWeight + tasteOffsetWeightBonus[offset - TasteRules.MinOffset]);
+
+    /// <summary>맛 유전: 변동값 하나가 뽑힐 가중치를 바꾼다. 예) (+1, 1f)이면 +1이 나올 비중이 두 배가 된다.</summary>
+    public void AddTasteOffsetWeight(int offset, float value)
+    {
+        if (offset < TasteRules.MinOffset || offset > TasteRules.MaxOffset) return;
+        tasteOffsetWeightBonus[offset - TasteRules.MinOffset] += value;
     }
 }

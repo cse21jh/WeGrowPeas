@@ -271,9 +271,9 @@ public class BreedingController : MonoBehaviour
 
         yield return null;
     }
-    private void SpawnChild(List<GeneticTrait> traits, MutationKind mutation, bool isTwin)
+    private void SpawnChild(List<GeneticTrait> traits, int taste, MutationKind mutation, bool isTwin)
     {
-        Plant plant = grid.Spawner.AddMovablePlant(traits);
+        Plant plant = grid.Spawner.AddMovablePlant(traits, inheritedTaste: taste);
 
         if (mutation != MutationKind.None)
         {

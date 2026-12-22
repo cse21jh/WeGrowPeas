@@ -128,7 +128,7 @@ internal sealed class PlantTraitPanel
 
     private void Bind()
     {
-        taste.text = $"{Plant.GetTaste()}/6";
+        taste.text = $"{Plant.GetTaste()}/{TasteRules.Max}";
         var traits = Plant.GetGeneticTrait();
         var faces = Plant.GetPairData_TraitFace();
         for (int i = 0; i < elements.Length; i++)

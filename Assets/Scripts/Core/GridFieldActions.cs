@@ -34,9 +34,9 @@ public sealed class GridFieldActions : IFieldActions
 
     public void RefreshTraits(PlantState plant) => ViewOf(plant).SetTrait(plant.Traits);
 
-    public PlantState SpawnCopy(List<GeneticTrait> traits, int cell, bool benignMutation)
+    public PlantState SpawnCopy(List<GeneticTrait> traits, int taste, int cell, bool benignMutation)
     {
-        Plant child = grid.Spawner.AddMovablePlant(traits, cell);
+        Plant child = grid.Spawner.AddMovablePlant(traits, cell, taste);
         if (benignMutation) CurseEffectManager.PlayMutation(child, benign: true);
         grid.Breeder.totalPeanutBreedCount++;
         return child.State;

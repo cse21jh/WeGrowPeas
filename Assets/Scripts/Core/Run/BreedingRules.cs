@@ -20,7 +20,7 @@ public static class BreedingRules
     /// <summary>
     /// 교배로 생긴 자식을 실제로 심는 일. 게임은 프리팹을 만들고, 시뮬레이터는 상태만 심는다.
     /// </summary>
-    public delegate void SpawnChild(List<GeneticTrait> traits, MutationKind mutation, bool isTwin);
+    public delegate void SpawnChild(List<GeneticTrait> traits, int taste, MutationKind mutation, bool isTwin);
 
     // ───── 교배 시도 ─────
 
@@ -55,7 +55,7 @@ public static class BreedingRules
         bool madness = GameRun.Curse.BreedMadnessPercent > 0f && GameRun.Rng.Breed.Range(0f, 100f) < GameRun.Curse.BreedMadnessPercent;
 
         List<GeneticTrait> child = CreateChild(a.Traits, b.Traits, field.Modifiers, species, season, madness, out MutationKind mutation);
-        spawn(child, mutation, false);
+        spawn(child, InheritTaste(field, a, b), mutation, false);
 
         // 쌍둥이: 확률적으로 한 번 더 교배해 유전자가 다른 자식을 하나 더 낳는다
         bool twin = field.Modifiers.TwinBreedProbability > 0f
@@ -64,13 +64,17 @@ public static class BreedingRules
         if (twin)
         {
             List<GeneticTrait> second = CreateChild(a.Traits, b.Traits, field.Modifiers, species, season, madness, out MutationKind secondMutation);
-            spawn(second, secondMutation, true);
+            spawn(second, InheritTaste(field, a, b), secondMutation, true);
         }
 
         // 특수(밑장빼기): 25% 확률로 교배 횟수를 쓰지 않는다
         bool free = GameRun.Special.Has("bottom_deal") && GameRun.Rng.Breed.Range(0f, 100f) < 25f;
         return new BreedOutcome { HasTwin = twin, ConsumesAttempt = !free };
     }
+
+    // 자식의 맛은 두 부모 평균에서 조금 달라진다
+    private static int InheritTaste(FieldState field, PlantState a, PlantState b)
+        => TasteRules.Inherit(a.Taste, b.Taste, field.Modifiers, GameRun.Rng.Breed);
 
     // ───── 자식 형질 ─────
 

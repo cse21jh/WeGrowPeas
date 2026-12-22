@@ -59,7 +59,7 @@ public class PriceSignController : MonoBehaviour
         {
             tasteDisplay_text.SetActive(true);
             tasteDisplay_icon.SetActive(false);
-            tasteText.text = taste.ToString() + "/6";
+            tasteText.text = $"{taste}/{TasteRules.Max}";
         }
         else
         {

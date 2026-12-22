@@ -21,11 +21,11 @@ public sealed class GameRng
 
     /// <summary>다음 웨이브 추첨.</summary>
     public RngStream Wave => streams[(int)Id.Wave];
-    /// <summary>교배 성공 여부, 자식 형질과 저항력, 변종.</summary>
+    /// <summary>교배 성공 여부, 자식 형질과 저항력, 변종, 자식이 물려받는 맛.</summary>
     public RngStream Breed => streams[(int)Id.Breed];
     /// <summary>웨이브를 버티는지 판정.</summary>
     public RngStream Survival => streams[(int)Id.Survival];
-    /// <summary>밭에서 일어나는 일. 뿌리내림, 땅콩 자가번식, 스프링클러 대상, 맛.</summary>
+    /// <summary>밭에서 일어나는 일. 뿌리내림, 땅콩 자가번식(자식의 맛 포함), 스프링클러 대상, 부모 없는 식물의 맛.</summary>
     public RngStream Field => streams[(int)Id.Field];
     /// <summary>저주 추첨과 저주가 고르는 대상.</summary>
     public RngStream Curse => streams[(int)Id.Curse];

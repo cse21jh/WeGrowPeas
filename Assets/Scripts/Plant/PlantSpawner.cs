@@ -42,11 +42,13 @@ public class PlantSpawner
             default: return UnityEngine.Object.Instantiate(peaPrefab);
         }
     }
-    public Plant AddMovablePlant(List<GeneticTrait> trait, int grididx = -1)
+    /// <param name="inheritedTaste">부모에게 물려받은 맛. 없으면 심길 때 무작위로 정해진다.</param>
+    public Plant AddMovablePlant(List<GeneticTrait> trait, int grididx = -1, int? inheritedTaste = null)
     {
         GameObject obj = InstantiatePlant(GameManager.Instance.currentPlant);
         Plant plant = obj.GetComponent<Plant>();
         plant.SetTrait(trait);
+        if (inheritedTaste.HasValue) plant.State.InheritTaste(inheritedTaste.Value);
         placeNewPlant(plant, grididx);
         return plant;
     }

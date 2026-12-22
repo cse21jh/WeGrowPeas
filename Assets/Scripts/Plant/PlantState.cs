@@ -58,6 +58,8 @@ public sealed class PlantState
     public bool IsSeized { get; set; }
     public bool IsFrozen { get; private set; }
     public int FrozenPrice { get; private set; }
+    // 맛을 부모에게 물려받았는가. 심길 때 무작위로 다시 정하지 않는다.
+    private bool hasInheritedTaste;
     /// <summary>저주(꽃가루 실종): 교배 가능 여부.</summary>
     public bool Breedable { get; set; } = true;
     /// <summary>
@@ -100,7 +102,7 @@ public sealed class PlantState
     public void OnPlanted(FieldState field, int gridIndex)
     {
         Attach(field, gridIndex);
-        Taste = GameRun.Rng.Field.Range(0, 7);
+        if (!hasInheritedTaste) Taste = TasteRules.RollRandom(GameRun.Rng.Field);
         if (IsMovableKind) MarkGoldIfOnGoldSoil();
     }
 
@@ -524,6 +526,15 @@ public sealed class PlantState
         if (!IsMovableKind) return;
         IsFrozen = freeze;
         if (freeze) FrozenPrice = GetSellingPrice();
+    }
+
+    /// <summary>
+    /// 부모에게 물려받은 맛을 심기 전에 정해 둔다. 정해 두지 않은 식물은 심길 때 무작위로 정해진다.
+    /// </summary>
+    public void InheritTaste(int value)
+    {
+        Taste = TasteRules.Clamp(value);
+        hasInheritedTaste = true;
     }
 
     public void SetTaste(int value)

@@ -303,7 +303,7 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
     private void BreedOnce(PlantState a, PlantState b)
     {
         BreedOutcome outcome = BreedingRules.Breed(field, a, b, config.species, WaveSchedule.GetSeasonByStage(stage),
-            (traits, mutation, isTwin) => Plant(traits, -1));
+            (traits, taste, mutation, isTwin) => Plant(traits, -1, taste));
         if (outcome.ConsumesAttempt) usedBreeds++;
         if (!outcome.Failed) events.RaiseBreeded();
     }
@@ -427,10 +427,11 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
         => BreedingRules.RollResistance(config.species, field.Modifiers, trait, genetics);
 
     // PlantSpawner.AddMovablePlant와 같은 순서: 형질 → 심기
-    private PlantState Plant(List<GeneticTrait> traits, int cell)
+    private PlantState Plant(List<GeneticTrait> traits, int cell, int? inheritedTaste = null)
     {
         var plant = new PlantState(kind) { Traits = traits };
         RefreshTraits(plant);
+        if (inheritedTaste.HasValue) plant.InheritTaste(inheritedTaste.Value);
         return field.AddNewPlant(plant, cell, null, economy.Add) ? plant : null;
     }
 
@@ -488,6 +489,6 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
         plant.UpdateGoldFromTraits();
     }
 
-    public PlantState SpawnCopy(List<GeneticTrait> traits, int cell, bool benignMutation) => Plant(traits, cell);
+    public PlantState SpawnCopy(List<GeneticTrait> traits, int taste, int cell, bool benignMutation) => Plant(traits, cell, taste);
     public void AddBonusMultiplier(PlantState plant, int amount) => plant.BonusGoldMultiplierCount += amount;
 }

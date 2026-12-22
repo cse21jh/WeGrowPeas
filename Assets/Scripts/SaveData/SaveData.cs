@@ -95,6 +95,8 @@ public class GridSave
     public float weakGeneticsResistanceBonus;
     public float strongGeneticsResistanceBonus;
     public float goldenGeneticsProbabilityBonus;
+    /// <summary>맛 유전 변동값(-2~+1)마다 더해진 추첨 가중치. 없으면 기본 가중치.</summary>
+    public float[] tasteOffsetWeightBonus;
 
     // ── 식물 일반 특성 ─────────────────────────────────────────────────────
     public float resistanceBonus;
