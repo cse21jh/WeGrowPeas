@@ -48,8 +48,9 @@ public abstract class MovablePlant : Plant
             CheckResistanceScouterImage(GameManager.Instance.enemyController.CurrentWave.WaveType);
     }
 
+    // 식물은 낮 자유시간과 밤에 옮길 수 있다
     private bool InteractionBlocked => !grid || isDying || isFrozen || grid.isDraggingShovel ||
-        !grid.Breeder.GetIsBreeding() || (ClickRouter.Instance && ClickRouter.Instance.IsBlockedByUI);
+        !grid.IsFarmTime || (ClickRouter.Instance && ClickRouter.Instance.IsBlockedByUI);
 
     private void OnMouseDown()
     {
