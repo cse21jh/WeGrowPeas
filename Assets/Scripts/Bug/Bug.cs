@@ -82,7 +82,7 @@ public class Bug : MonoBehaviour, IBug
 
     protected virtual void Update()
     {
-        if (Input.GetMouseButtonDown(0) && !ClickRouter.Instance.IsBlockedByUI && grid.Breeder.GetIsBreeding())
+        if (Input.GetMouseButtonDown(0) && !ClickRouter.Instance.IsBlockedByUI && grid.IsFarmTime)
         {
             if (s_mainCamera == null) s_mainCamera = Camera.main;
             Vector3 mousePos = s_mainCamera.ScreenToWorldPoint(new Vector3 (Input.mousePosition.x, Input.mousePosition.y, 0));

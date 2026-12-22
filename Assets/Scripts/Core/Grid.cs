@@ -67,6 +67,12 @@ public class Grid : MonoBehaviour, IBugTargets
 
     public EconomyManager Economy => economyManager;
 
+    /// <summary>
+    /// 플레이어가 밭을 만질 수 있는 시간인가. 낮 자유시간과 밤이 해당하고, 웨이브와 낮밤 전환 중에는 아니다.
+    /// 벌레 잡기처럼 낮과 밤 모두 되는 조작이 묻는다. 교배는 낮에만 되므로 <see cref="BreedingController.GetIsBreeding"/>을 쓴다.
+    /// </summary>
+    public bool IsFarmTime => Breeder.GetIsBreeding() || WaveSchedule.IsNightNow;
+
     // 교배 버튼의 OnClick이 Canvas 프리팹에 Grid 메서드로 저장돼 있어 이름을 남겨 둔다.
     public void ActivateBreed() => Breeder.ActivateBreed();
     public void SkipBreed() => Breeder.SkipBreed();

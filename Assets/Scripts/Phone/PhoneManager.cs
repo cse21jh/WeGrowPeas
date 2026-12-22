@@ -370,7 +370,9 @@ public class PhoneManager : Singleton<PhoneManager>
     {
         TutorialChapter tutorial = GameManager.Instance.Tutorial;
         isPhoneTime = true;
-        ClickRouter.Instance.IsBlockedByUI = true;
+        // 본편의 밤에는 밭을 계속 만질 수 있다(벌레 잡기, 식물 옮기기, 판매). 튜토리얼의 밤은 폰만 다룬다.
+        bool blocksFarmInput = tutorial != null;
+        if (blocksFarmInput) ClickRouter.Instance.IsBlockedByUI = true;
         if (tutorial != null && tutorial.WaitingForFirstTax)
         {
             phoneTimer = 0f;
@@ -417,7 +419,7 @@ public class PhoneManager : Singleton<PhoneManager>
         }
         phoneTimerUI.StopTimerByPhone();
         skipPhoneTimeButton.SetActive(false);
-        ClickRouter.Instance.IsBlockedByUI = false;
+        if (blocksFarmInput) ClickRouter.Instance.IsBlockedByUI = false;
         skipPhoneTime = false;
         isPhoneTime = false;
 
