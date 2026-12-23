@@ -7,7 +7,6 @@ namespace WeGrowPeas.SpineTest
     // the merged silhouette avoids dark seams between beans and overlapping pods.
     internal sealed class PeaGroundShadow
     {
-        private static readonly Vector4 Footprint = new Vector4(.08f, -.19f, 1.8f, .60f);
         // Drift, ground depth, width and opacity relative to midday.
         private static readonly Vector4 Day = new Vector4(.32f, .30f, 1f, 1f);
         private static readonly Vector4 Dusk = new Vector4(.64f, .41f, 1.03f, .88f);
@@ -39,13 +38,17 @@ namespace WeGrowPeas.SpineTest
                 name = "Pea silhouette", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp
             };
             mask.Create();
+            // Taller crops need room for the low-angle silhouette at dusk.
+            var footprint = plant.parent && plant.parent.TryGetComponent<MovablePlant>(out _)
+                ? new Vector4(.08f, -.19f, 1.8f, .60f)
+                : new Vector4(.28f, -.28f, 2.58f, .85f);
             material.SetVector("_Stake", stake);
-            material.SetVector("_Footprint", Footprint);
+            material.SetVector("_Footprint", footprint);
             ground = new GameObject("Pea shadow", typeof(MeshFilter), typeof(MeshRenderer), typeof(SortingGroup));
             ground.layer = plant.gameObject.layer;
             ground.transform.SetParent(plant, false);
-            ground.transform.localPosition = stake + new Vector3(Footprint.x, Footprint.y);
-            ground.transform.localScale = new Vector3(Footprint.z, Footprint.w, 1);
+            ground.transform.localPosition = stake + new Vector3(footprint.x, footprint.y);
+            ground.transform.localScale = new Vector3(footprint.z, footprint.w, 1);
             // Keep the shadow on the soil while the stem stretches and pops up.
             if (plant.parent && plant.parent.TryGetComponent<MovablePlant>(out _))
                 ground.transform.SetParent(plant.parent, true);

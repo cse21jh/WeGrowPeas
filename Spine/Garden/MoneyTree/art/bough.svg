@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="606" height="810" viewBox="0 0 606 810" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <radialGradient id="bark" gradientUnits="userSpaceOnUse" cx="242" cy="510" r="114" gradientTransform="translate(0 -663) scale(1 2.3)">
+      <stop stop-color="#844826"/>
+      <stop offset=".55" stop-color="#71391f"/>
+      <stop offset="1" stop-color="#572912"/>
+    </radialGradient>
+    <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1">
+      <stop stop-color="#37160c" stop-opacity=".65"/>
+      <stop offset=".52" stop-color="#37160c" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#37160c" stop-opacity=".78"/>
+    </linearGradient>
+    <radialGradient id="roots" gradientUnits="userSpaceOnUse" cx="293" cy="788" r="144">
+      <stop stop-color="#34170f" stop-opacity=".88"/>
+      <stop offset="1" stop-color="#34170f" stop-opacity="0"/>
+    </radialGradient>
+    <path id="trunk" d="M206 764C264 676 194 563 254 436Q250 359 132 259L24 193L46 147L170 206L126 85L183 78Q211 182 279 239L312 30L374 24Q330 178 352 331Q457 303 492 52L555 62Q547 252 478 339L573 263L578 320Q438 384 355 460C300 588 341 699 386 762Q306 782 206 764Z"/>
+    <clipPath id="inside"><use xlink:href="#trunk"/></clipPath>
+  </defs>
+  <use xlink:href="#trunk" fill="url(#bark)"/>
+  <g clip-path="url(#inside)">
+    <path fill="url(#shade)" d="M343 46Q298 317 341 364Q435 334 457 317Q449 362 337 410Q257 566 388 775L319 781Q234 626 298 409L279 307Z"/>
+    <path fill="#431e10" d="M260 592Q244 506 280 466Q309 437 300 480L283 519Q297 456 284 476Q258 508 260 592ZM274 681Q277 732 302 755Q266 740 274 681Z"/>
+    <use xlink:href="#trunk" fill="url(#roots)"/>
+  </g>
+  <use xlink:href="#trunk" fill="none" stroke="#231107" stroke-width="24"/>
+</svg>

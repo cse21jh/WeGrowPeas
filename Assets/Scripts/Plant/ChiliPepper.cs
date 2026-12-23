@@ -13,6 +13,7 @@ public class ChiliPepper : Plant
     }
     public override void ResistWave(WaveType waveType)
     {
+        PlaySpineAction();
         int previousSellingPrice = GetSellingPrice();
         State.ResistWave(waveType); // 특수(채식주의자)일 때만 가치가 오른다
         RefreshSellingPriceAndNotify(previousSellingPrice, PlantValueChangeReason.WaveSurvived);

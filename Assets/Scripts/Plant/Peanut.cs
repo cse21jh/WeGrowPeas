@@ -1,16 +1,37 @@
-using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using DG.Tweening;
 using UnityEngine;
-using UnityEngine.UI;
 
 
 public class Peanut : MovablePlant
 {
-    [SerializeField] private Sprite[] deathFrames;
-    [SerializeField] private Sprite[] selectedSprite;
+    [SerializeField] private SpriteRenderer[] snowRenderers;
+    private Tween snowTween;
+    private float melt = 1.2f;
 
     public override PlantKind Kind => PlantKind.Peanut;
+
+    public override void ShowSnow(float duration, Ease ease) => SetSnow(-.2f, duration, ease);
+    public override void HideSnow(float duration, Ease ease) => SetSnow(1.2f, duration, ease);
+
+    private void SetSnow(float target, float duration, Ease ease)
+    {
+        snowTween?.Kill();
+        if (duration <= 0)
+        {
+            ApplyMelt(target);
+            return;
+        }
+        snowTween = DOTween.To(() => melt, ApplyMelt, target, duration)
+            .SetEase(ease).SetTarget(this).SetLink(gameObject);
+    }
+
+    private void ApplyMelt(float value)
+    {
+        melt = value;
+        foreach (var sr in snowRenderers)
+            if (sr) sr.material.SetFloat(ShaderProps.MeltStrength, value);
+    }
 
     public override void Init(int gridIndex, Grid grid)
     {
@@ -22,53 +43,25 @@ public class Peanut : MovablePlant
     public override void SetTrait(List<GeneticTrait> newTraits)
     {
         base.SetTrait(newTraits);
-        StemController stem = GetComponentInChildren<StemController>();
-
-        if (stem != null)
-        {
-            stem.SetTraits(newTraits, PlayablePlantType.Peanut);
-        }
-        else
-        {
-            Debug.LogWarning("StemController not found in Plant");
-        }
-        
-    }
-    public override List<GeneticTrait> GetGeneticTrait()
-    {
-        return traits;
-    }
-
-    public override bool Die(DeathCause cause = DeathCause.Generic, Bug killer = null)
-    {
-        return base.Die(cause, killer);
+        if (!stemController) stemController = GetComponentInChildren<StemController>();
+        if (stemController) stemController.SetTraits(newTraits);
     }
 
     public override void MakeSelectedSprite()
     {
         base.MakeSelectedSprite();
         FenceUIManager.Instance.ToggleOn(plantID, this);
-        /*
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        sr.sprite = selectedSprite[1];
-        */
     }
 
     public override void MakeDefaultSprite()
     {
         base.MakeDefaultSprite();
         FenceUIManager.Instance.ToggleOff(plantID, this);
-        /*
-        SpriteRenderer sr = GetComponent<SpriteRenderer>();
-        sr.sprite = selectedSprite[0];
-        */
     }
 
     protected void OnMouseEnter()
     {
-        //if (ClickRouter.Instance.IsBlockedByUI) return;
 
-        //UIPlantStat.Instance.ShowInfo(speciesname, traits, this);
         FenceUIManager.Instance.SetFenceElements(plantID, this);
         priceSign.gameObject.SetActive(true);
         priceSign.SetPrice(GetSellingPrice());
@@ -76,7 +69,6 @@ public class Peanut : MovablePlant
 
     protected void OnMouseExit()
     {
-        //UIPlantStat.Instance.HideInfo();
         FenceUIManager.Instance.HideFenceElements();
         if(!grid.Upgrades.showingAllPrice)
             priceSign.gameObject.SetActive(false);

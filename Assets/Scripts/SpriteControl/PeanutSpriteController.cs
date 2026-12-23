@@ -15,6 +15,7 @@ public class PeanutSpriteController : MonoBehaviour
 
     [SerializeField] private GameObject WindEffect;
     [SerializeField] private GameObject SweatEffect;
+    private GameObject electricEffect;
 
     private void Start()
     {
@@ -47,17 +48,20 @@ public class PeanutSpriteController : MonoBehaviour
     }
 
 
-    public void SetPeanutSprite(int index)
+    public void SetPeanutSprite(int index, GameObject electricEffectPrefab = null)
     {
         pairData_TraitFace.x = index;
 
-        if (spriteRenderer == null)
+        if (!spriteRenderer) spriteRenderer = GetComponent<SpriteRenderer>();
+
+        if (index == (int)TraitType.Pest && !electricEffect && electricEffectPrefab)
         {
-            spriteRenderer = this.GetComponent<SpriteRenderer>();
+            electricEffect = Instantiate(electricEffectPrefab, transform);
+            electricEffect.transform.localPosition = Vector3.zero;
+            electricEffect.GetComponent<SpriteRenderer>().sortingOrder = spriteRenderer.sortingOrder + 2;
         }
-
-
-
+        if (electricEffect) electricEffect.SetActive(index == (int)TraitType.Pest);
+        accessoryRenderer_SUB.SetActive(index == (int)TraitType.CH);
         switch (index)
         {
             case (int)TraitType.NaturalDeath:
@@ -91,48 +95,26 @@ public class PeanutSpriteController : MonoBehaviour
             case (int)TraitType.Heat:
                 spriteRenderer.sprite = peanutSprites[0]; // 더위 저항 유전자 2개 (추위 0개)
                 accessoryRenderer.sprite = peanutSprites[7];
-                //땀 이펙트
-                SweatEffect.SetActive(true);
                 break;
-            case (int)TraitType.None + 1:
+            case (int)TraitType.FD:
                 spriteRenderer.sprite = peanutSprites[8]; // 폭우 가뭄 반반
                 accessoryRenderer.sprite = peanutSprites[6];
                 break;
-            case (int)TraitType.None + 2:
+            case (int)TraitType.CH:
                 spriteRenderer.sprite = peanutSprites[0]; // 추위 더위 반반
                 accessoryRenderer.sprite = peanutSprites[5];
-                accessoryRenderer_SUB.SetActive(true);
-                //땀 이펙트
-                SweatEffect.SetActive(true);
                 break;
             case (int)TraitType.None:
                 spriteRenderer.sprite = peanutSprites[0]; // 기본
                 accessoryRenderer.sprite = null;
                 break;
             default:
-                Debug.LogWarning("Invalid index for PeaSpriteController: " + index);
+                Debug.LogWarning("Invalid index for PeanutSpriteController: " + index);
                 break;
         }
 
-        if (index == (int)TraitType.Wind)
-        {
-            WindEffect.SetActive(true);
-        }
-        else
-        {
-            WindEffect.SetActive(false);
-        }
-
-
-        if (index == (int)TraitType.Heat || index == (int)TraitType.CH)
-        {
-            SweatEffect.SetActive(true);
-            Debug.Log("Sweat Effect Activated");
-        }
-        else
-        {
-            SweatEffect.SetActive(false);
-        }
+        WindEffect.SetActive(index == (int)TraitType.Wind);
+        SweatEffect.SetActive(index == (int)TraitType.Heat || index == (int)TraitType.CH);
     }
 
 }

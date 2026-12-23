@@ -171,6 +171,7 @@ public class Bug : MonoBehaviour, IBug
         if (plant != null && !isDie)
         {
             touched = plant;
+            if (plant is Nepenthes) plant.PlaySpineAction();
             BugRules.Touch(this, plant.State);
         }
     }

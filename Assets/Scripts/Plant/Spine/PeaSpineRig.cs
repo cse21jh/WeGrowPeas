@@ -18,6 +18,7 @@ namespace WeGrowPeas.SpineTest
         private readonly TransformConstraint[] mounts = new TransformConstraint[Count];
         private readonly Bone[] seats = new Bone[Count];
         private readonly Animation idle;
+        private readonly Animation snow;
         private readonly PeaFaceAim[] faces = new PeaFaceAim[Count];
         // Attention belongs to the physical seat even when a trait swap moves a mesh.
         private readonly Gaze[] gaze = new Gaze[Count];
@@ -27,7 +28,6 @@ namespace WeGrowPeas.SpineTest
         private float previousX, previousY;
         public Skeleton Skeleton { get; }
         public TraitType VisualAt(int index) => shown[index];
-        public Bone Seat(int index) => seats[index];
         public int FaceAt(int index) =>
             shown[index] == TraitType.Heat || shown[index] == TraitType.Drought ? 1 : Faces[occupant[index]];
 
@@ -35,6 +35,7 @@ namespace WeGrowPeas.SpineTest
         {
             Skeleton = new Skeleton(data);
             idle = data.FindAnimation("Idle");
+            snow = data.FindAnimation("Weather/Snow");
             swings[0] = Skeleton.FindBone("left-swing");
             swings[1] = Skeleton.FindBone("right-swing");
             for (int i = 0; i < Count; i++)
@@ -52,6 +53,15 @@ namespace WeGrowPeas.SpineTest
                 if (role >= 0) parts[role].Add(slot);
             }
         }
+
+        internal static TraitType VisualFor(GeneticTrait t) => t.traitType switch
+        {
+            TraitType.HeavyRain => t.genetics == 0 ? TraitType.Drought :
+                t.genetics == 1 ? TraitType.FD : TraitType.HeavyRain,
+            TraitType.Cold => t.genetics == 0 ? TraitType.Heat :
+                t.genetics == 1 ? TraitType.CH : TraitType.Cold,
+            _ => t.traitType
+        };
 
         public void SetTraits(IReadOnlyList<GeneticTrait> traits)
         {
@@ -72,14 +82,7 @@ namespace WeGrowPeas.SpineTest
                 if (seat < 0) break;
                 occupant[seat] = role;
                 used[role] = true;
-                shown[seat] = t.traitType switch
-                {
-                    TraitType.HeavyRain => t.genetics == 0 ? TraitType.Drought :
-                        t.genetics == 1 ? TraitType.FD : TraitType.HeavyRain,
-                    TraitType.Cold => t.genetics == 0 ? TraitType.Heat :
-                        t.genetics == 1 ? TraitType.CH : TraitType.Cold,
-                    _ => t.traitType
-                };
+                shown[seat] = VisualFor(t);
             }
             // Use the remaining expressions on the unadorned green peas.
             for (int i = 0; i < Count; i++)
@@ -124,6 +127,14 @@ namespace WeGrowPeas.SpineTest
                     foreach (var part in parts[occupant[3 * side + i]]) order.Add(part);
                 order.Add(Skeleton.FindSlot(side == 0 ? "left-lip" : "right-lip"));
             }
+            order.Add(Skeleton.FindSlot("crown"));
+        }
+
+        // Only weather changes sample this clip. Idle and gaze leave the six body meshes alone.
+        internal void SetSnow(float amount)
+        {
+            float time = amount * snow.Duration;
+            snow.Apply(Skeleton, time, time, false, null, 1, MixBlend.Replace, MixDirection.In);
         }
 
         private void Select(string variant) =>

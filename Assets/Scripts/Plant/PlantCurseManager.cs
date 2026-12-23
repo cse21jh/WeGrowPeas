@@ -50,6 +50,9 @@ public class PlantCurseManager : MonoBehaviour
 
         Color targetColor = isActive ? polenColor : normalColor;
 
+        if (polenRoot.TryGetComponent(out WeGrowPeas.SpineTest.PlantSpineView view))
+            DOTween.To(() => view.Tint, color => view.Tint = color, targetColor, .5f).SetLink(polenRoot);
+
         foreach(SpriteRenderer spriteRenderer in polenRoot.GetComponentsInChildren<SpriteRenderer>())
         {
             spriteRenderer.DOColor(targetColor, 0.5f).SetLink(spriteRenderer.gameObject);

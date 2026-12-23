@@ -3,8 +3,6 @@ using System.Collections.Generic;
 
 public class Sprinkler : Plant
 {
-    private Animator anim;
-    public ParticleSystem waterParticle;
     public override PlantKind Kind => PlantKind.Sprinkler;
 
     public override void Init(int gridIndex, Grid grid)
@@ -12,7 +10,6 @@ public class Sprinkler : Plant
         speciesname = PlantIds.Sprinkler;
         base.Init(gridIndex, grid);
         plantID = 4; // 식물 ID 4
-        anim = GetComponentInChildren<Animator>();
     }
 
     public override void ResistWave(WaveType waveType)
@@ -27,8 +24,7 @@ public class Sprinkler : Plant
     {
         if (grid == null) return;
 
-        anim.Play(AnimParams.SprinklerState);
-        waterParticle.Play();
+        PlaySpineAction();
 
         // 어느 식물이 받는지는 State가 고른다. 여기서는 받은 식물의 가격표와 물 이펙트만 처리한다.
         if (State.SprinklerAfterWave(out PlantState target, out int previousPrice)

@@ -23,8 +23,8 @@ Shader "WeGrowPeas/PeaSpine"
             #include "Packages/com.unity.render-pipelines.universal/Shaders/2D/Include/CombinedShapeLightShared.hlsl"
             #include "PeaCoverage.hlsl"
             sampler2D _MainTex;
-            struct Input { float4 position:POSITION; float2 uv:TEXCOORD0; float4 color:COLOR; };
-            struct Varyings { float4 clipPos:SV_POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; float2 local:TEXCOORD1; half2 lightUV:TEXCOORD2; };
+            struct Input { float4 position:POSITION; float3 uv:TEXCOORD0; float4 color:COLOR; };
+            struct Varyings { float4 clipPos:SV_POSITION; float2 uv:TEXCOORD0; half4 color:COLOR; float2 local:TEXCOORD1; half2 lightUV:TEXCOORD2; half gold:TEXCOORD3; };
 
             Varyings vert(Input v)
             {
@@ -32,7 +32,8 @@ Shader "WeGrowPeas/PeaSpine"
                 o.clipPos = TransformObjectToHClip(v.position.xyz);
                 o.lightUV = ComputeScreenPos(o.clipPos / o.clipPos.w).xy;
                 o.local = v.position.xy;
-                o.uv = v.uv;
+                o.uv = v.uv.xy;
+                o.gold = v.uv.z;
                 o.color = v.color;
                 return o;
             }
@@ -42,6 +43,17 @@ Shader "WeGrowPeas/PeaSpine"
                 half4 pixel = tex2D(_MainTex, i.uv);
                 // Light straight RGB, including additive light, before restoring PMA.
                 half3 albedo = saturate(pixel.rgb / max(pixel.a, .001h));
+                // Two solid cel highlights. Only their outermost pixel is anti-aliased.
+                if (i.gold > .5h)
+                {
+                    float stripe = dot(i.local, float2(.54, -.25));
+                    float edge = max(fwidth(stripe), .0001);
+                    float phase = frac(stripe - _Time.y * .42);
+                    half band = saturate((.048 - abs(phase - .50)) / edge + .5);
+                    band += .52h * saturate((.012 - abs(phase - .598)) / edge + .5);
+                    half mask = smoothstep(.22h, .68h, albedo.g) * smoothstep(.55h, .88h, albedo.r);
+                    albedo = lerp(albedo, half3(1,.99,.76), mask * band * .76h);
+                }
                 #if !defined(UNITY_COLORSPACE_GAMMA)
                 albedo = SRGBToLinear(albedo);
                 #endif

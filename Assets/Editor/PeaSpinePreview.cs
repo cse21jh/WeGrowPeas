@@ -3,12 +3,14 @@ using System.Collections;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using DG.Tweening;
+using WeGrowPeas.SpineTest;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-/// <summary>Run the real garden with two comparison plants and an isolated editor profile.</summary>
+/// <summary>Run the real garden with the selected comparison plants and an isolated editor profile.</summary>
 [InitializeOnLoad]
 public static class PeaSpinePreview
 {
@@ -21,9 +23,15 @@ public static class PeaSpinePreview
     }
 
     [MenuItem("Tools/Spine/완두콩 정원 미리보기")]
-    public static void Play()
+    public static void Play() => StartPreview(false);
+
+    [MenuItem("Tools/Spine/텃밭 전체 미리보기")]
+    public static void PlayGarden() => StartPreview(true);
+
+    private static void StartPreview(bool all)
     {
         if (EditorApplication.isPlayingOrWillChangePlaymode) return;
+        SessionState.SetBool(Key + ".all", all);
         SessionState.SetString(Key + ".scene", AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
         SessionState.SetString(Key, Path.GetFullPath("Temp/PeaSpinePreview/" + Guid.NewGuid().ToString("N")));
         EditorSceneManager.playModeStartScene = AssetDatabase.LoadAssetAtPath<SceneAsset>(Garden);
@@ -63,9 +71,67 @@ public static class PeaSpinePreview
             if (soil && Camera.main)
                 game.grid.TryPlacePlant(peas[i], Camera.main.WorldToScreenPoint(soil.position));
         }
+        if (SessionState.GetBool(Key + ".all", false))
+        {
+            ShowGarden(game.grid, peas[1]);
+            game.StartCoroutine(WatchGardenKeys(game));
+            Debug.Log("[Spine] F6으로 눈 쌓임과 녹이기, F7로 식물별 동작을 확인하세요.");
+        }
         SessionState.SetBool(Key + ".ready", true);
         game.StartCoroutine(WatchDayNightKey(game));
         Debug.Log("[PeaSpinePreview] 정원 미리보기 · Game 창에서 N을 눌러 낮과 밤을 전환하세요.");
+    }
+
+    private static void ShowGarden(Grid grid, Pea goldenPea)
+    {
+        // Use the same prefabs and placement rules as the garden, without purchasing anything.
+        goldenPea.GetComponentInChildren<StemController>().SetGold(true);
+        void Place(string species, int cell, bool golden = false)
+        {
+            if (grid.Board.Plants.ContainsKey(cell)) return;
+            var plant = grid.Spawner.InstantiatePlant(species).GetComponent<Plant>();
+            if (plant is Peanut)
+            {
+                var genes = new List<GeneticTrait>();
+                for (int i = 0; i < 6; i++)
+                    genes.Add(new GeneticTrait((TraitType)i, .5f, i < 4 || golden ? 1 : 2, 0));
+                if (golden) genes.Reverse();
+                plant.SetTrait(genes);
+                if (golden) plant.GetComponentInChildren<StemController>().SetGold(true);
+            }
+            grid.AddPlantToGrid(plant, cell);
+        }
+
+        Place(PlantIds.Peanut, 13);
+        Place(PlantIds.Peanut, 17, true);
+        Place(PlantIds.ChiliPepper, 10);
+        Place(PlantIds.MoneyTree, 14);
+        Place(PlantIds.Nepenthes, 18);
+        Place(PlantIds.Sprinkler, 22);
+    }
+
+    private static IEnumerator WatchGardenKeys(GameManager game)
+    {
+        bool snowy = false;
+        while (game)
+        {
+            yield return null;
+            bool toggle = Input.GetKeyDown(KeyCode.F6);
+            bool animate = Input.GetKeyDown(KeyCode.F7);
+            if (!toggle && !animate) continue;
+            if (toggle) snowy = !snowy;
+            foreach (var plant in game.grid.Board.Plants.Values)
+            {
+                if (!plant) continue;
+                if (toggle)
+                {
+                    if (snowy) plant.ShowSnow(1.5f, Ease.InOutSine);
+                    else plant.HideSnow(1.5f, Ease.InOutSine);
+                }
+                if (animate)
+                    plant.GetComponentInChildren<GardenSpineView>()?.PlayAction();
+            }
+        }
     }
 
     // The garden owns the listener, so leaving this preview also removes the shortcut.
@@ -100,6 +166,7 @@ public static class PeaSpinePreview
         SessionState.EraseString(Key);
         SessionState.EraseString(Key + ".scene");
         SessionState.EraseBool(Key + ".ready");
+        SessionState.EraseBool(Key + ".all");
         ProfileStore.EditorRootOverride = null;
         // This project disables domain reload. Drop the temporary profile's static caches.
         EditorUtility.RequestScriptReload();

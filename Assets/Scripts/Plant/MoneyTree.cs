@@ -63,6 +63,7 @@ public class MoneyTree : Plant
 
     public override void ResistWave(WaveType waveType)
     {
+        PlaySpineAction();
         // 턴을 올리고, 주변에 완두·땅콩이 없으면 죽고, 5턴을 채우면 보상을 주고 사라진다. 판정은 State가 한다.
         MoneyTreeResult outcome = State.MoneyTreeAfterWave();
 

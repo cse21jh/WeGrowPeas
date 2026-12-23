@@ -2,7 +2,7 @@ using DG.Tweening;
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Linq;
+using WeGrowPeas.SpineTest;
 using System.Net.NetworkInformation;
 using System.Runtime.CompilerServices;
 using Unity.VisualScripting;
@@ -117,7 +117,12 @@ public abstract class Plant : MonoBehaviour
     [SerializeField] protected Canvas holdCanvas;
 
     [SerializeField] protected GameObject foamEffect;
-    [SerializeField] protected SpriteRenderer[] snowRenderers;
+    private PlantSpineView spineView;
+
+    internal void PlaySpineAction()
+    {
+        if (spineView is GardenSpineView view) view.PlayAction();
+    }
 
     public virtual bool IsSelected { get; set; } = false;
 
@@ -146,6 +151,8 @@ public abstract class Plant : MonoBehaviour
         //holdCanvas.worldCamera = FindAnyObjectByType<UIAnimationManager>().camManagers[3].GetComponent<Camera>();
         holdCanvas.worldCamera = FindAnyObjectByType<VcamManager>().holdCanvasCamera;
 
+        spineView = GetComponentInChildren<PlantSpineView>();
+        if (spineView is GardenSpineView garden) garden.Prepare();
         childSpriteRenderers = GetComponentsInChildren<SpriteRenderer>();
         stemController = GetComponentInChildren<StemController>();
         childMaterials = new Material[childSpriteRenderers.Length];
@@ -161,7 +168,6 @@ public abstract class Plant : MonoBehaviour
 
     public virtual void SetTrait(List<GeneticTrait> newTraits)
     {
-        // StemController가 형질에 맞는 자식 이펙트를 추가할 수 있다.
         outlineTargets = null;
         traits = newTraits;
 
@@ -172,16 +178,8 @@ public abstract class Plant : MonoBehaviour
 
     public virtual List<Vector2> GetPairData_TraitFace()
     {
-        var peas = GetComponentsInChildren<PeaSpriteController>()
-           .Select(pea => pea.pairData_TraitFace);
-
-        var peanuts = GetComponentsInChildren<PeanutSpriteController>()
-                      .Select(pnut => pnut.pairData_TraitFace);
-
-        return peas.Concat(peanuts).ToList();
+        return stemController ? stemController.GetTraitFaces() : new List<Vector2>();
     }
-
-
 
     public void SetTaste(int val) => State.SetTaste(val);
 
@@ -257,6 +255,13 @@ public abstract class Plant : MonoBehaviour
         return true;
     }
 
+    protected virtual void SetDissolve(float value)
+    {
+        if (spineView) spineView.SetDissolve(value);
+        foreach (var material in childMaterials)
+            material.SetFloat(ShaderProps.DissolveAmount, value);
+    }
+
     private IEnumerator Vanish()
     {
         ParticlePrefab effect = Instantiate(vanishEffect, transform.position, Quaternion.identity).GetComponent<ParticlePrefab>();
@@ -269,11 +274,7 @@ public abstract class Plant : MonoBehaviour
 
             float lerpedDissolve = Mathf.Lerp(0f, 1.1f, elapsedTime / dissolveDuration);
 
-            for (int i = 0; i < childMaterials.Length; i++)
-            {
-                childMaterials[i].SetFloat(ShaderProps.DissolveAmount, lerpedDissolve);
-            }
-
+            SetDissolve(lerpedDissolve);
 
             yield return null;
         }
@@ -288,11 +289,7 @@ public abstract class Plant : MonoBehaviour
 
             float lerpedDissolve = Mathf.Lerp(1.1f, 0f, elapsedTime / dissolveDuration);
 
-            for (int i = 0; i < childMaterials.Length; i++)
-            {
-                childMaterials[i].SetFloat(ShaderProps.DissolveAmount, lerpedDissolve);
-            }
-
+            SetDissolve(lerpedDissolve);
 
             yield return null;
         }
@@ -328,8 +325,13 @@ public abstract class Plant : MonoBehaviour
     public void SetBreedable(bool value)
     {
         breedable = value;
+        SetTint(value ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f));
+    }
+
+    protected virtual void SetTint(Color tint)
+    {
+        if (spineView) spineView.Tint = tint;
         if (childSpriteRenderers == null) return;
-        Color tint = value ? Color.white : new Color(0.45f, 0.45f, 0.45f, 1f);
         foreach (var sr in childSpriteRenderers)
             if (sr != null) sr.color = tint;
     }
@@ -347,6 +349,7 @@ public abstract class Plant : MonoBehaviour
             {
                 var obj = child.gameObject;
                 string childName = obj.name;
+                if (childName == "Pea shadow") continue;
                 if (Array.IndexOf(uiobjLayerObj, childName) >= 0)
                     obj.layer = uiLayer;
                 else if (Array.IndexOf(defaultLayerObj, childName) >= 0)
@@ -435,32 +438,14 @@ public abstract class Plant : MonoBehaviour
         DOTween.Kill(this);
     }
 
-    public void ShowSnow(float duration, Ease ease)
+    public virtual void ShowSnow(float duration, Ease ease)
     {
-        float meltAmount = 1.2f;
-
-        foreach (var sr in snowRenderers)
-        {
-            DOTween.To(() => meltAmount,
-               x => { meltAmount = x; sr.material.SetFloat(ShaderProps.MeltStrength, x); },
-               -0.2f,
-               duration)
-           .SetEase(ease).SetLink(sr.gameObject);
-        }
+        if (spineView) spineView.SetSnow(true, duration, ease);
     }
 
-    public void HideSnow(float duration, Ease ease)
+    public virtual void HideSnow(float duration, Ease ease)
     {
-        float meltAmount = -0.2f;
-
-        foreach (var sr in snowRenderers)
-        {
-            DOTween.To(() => meltAmount,
-               x => { meltAmount = x; sr.material.SetFloat(ShaderProps.MeltStrength, x); },
-               1.2f,
-               duration)
-           .SetEase(ease).SetLink(sr.gameObject);
-        }
+        if (spineView) spineView.SetSnow(false, duration, ease);
     }
 
     public bool CanMove() => State.CanMove();
