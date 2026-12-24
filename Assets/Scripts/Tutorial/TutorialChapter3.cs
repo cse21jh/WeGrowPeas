@@ -8,6 +8,7 @@ public sealed class TutorialChapter3 : TutorialChapter
 
     public override int ChapterNumber => 3;
     public override int FinalStage => 40;
+    // 3장부터는 본편처럼 새 웨이브에 대비할 식물을 주지 않는다 (day01.start에서 알린다).
     protected override IEnumerable<string> PracticeTriggers => new[] { "day10.special", "day21.season" };
     protected override string[] RequiredMessages => new[]
     {

@@ -119,29 +119,8 @@ public sealed class TutorialChapter1 : TutorialChapter
                     () => FenceUIManager.Instance.HasVisiblePlant, () => HighlightPlants(1)));
                 break;
             case 3:
-                if (!game.grid.Board.HasEmptyCell())
-                {
-                    // A full field can still practice inspecting the wind trait.
-                    foreach (var plant in game.grid.Board.Plants.Values)
-                    {
-                        if (plant == null || plant.isDying || !plant.IsBreedable) continue;
-                        windPlant = plant;
-                        if (!plant.HasTrait(WaveType.Wind))
-                        {
-                            var traits = new List<GeneticTrait>(plant.GetGeneticTrait())
-                            {
-                                new GeneticTrait(TraitType.Wind, 0.8f, 2, 0f)
-                            };
-                            plant.SetTrait(traits);
-                        }
-                        break;
-                    }
-                }
-                else windPlant = game.grid.Spawner.AddMovablePlant(new List<GeneticTrait>
-                {
-                    new GeneticTrait(TraitType.NaturalDeath, 0.65f, 2, 0f),
-                    new GeneticTrait(TraitType.Wind, 0.8f, 2, 0f)
-                });
+                // 바람은 6일차에 처음 온다. A full field can still practice inspecting the wind trait.
+                windPlant = GivePlantFor(WaveType.Wind) ?? windPlant;
                 yield return PlayPractice("day03.plant", new PracticeGoal("inspect_wind",
                     () => windPlant != null && FenceUIManager.Instance.CheckFenceIsShowingMe(windPlant.gridIndex),
                     () => Highlight(windPlant)));

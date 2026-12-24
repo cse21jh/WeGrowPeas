@@ -416,6 +416,30 @@ public abstract class TutorialChapter : MonoBehaviour
         activeBreedRulePopup = null;
     }
 
+    /// <summary>
+    /// 곧 처음 올 웨이브에 대비해 그 형질을 지닌 식물을 한 포기 준다. 밭이 가득 차 있으면 있던 식물 하나에 형질을 더한다.
+    /// 1·2장은 새 웨이브가 처음 오기 3일 전에 주고, 3장부터는 주지 않는다.
+    /// </summary>
+    protected Plant GivePlantFor(WaveType wave)
+    {
+        var trait = new GeneticTrait((TraitType)wave, 0.8f, 2, 0f);
+        if (game.grid.Board.HasEmptyCell())
+            return game.grid.Spawner.AddMovablePlant(new List<GeneticTrait>
+            {
+                new GeneticTrait(TraitType.NaturalDeath, 0.65f, 2, 0f),
+                trait
+            });
+
+        foreach (var plant in game.grid.Board.Plants.Values)
+        {
+            if (plant == null || plant.isDying || !plant.IsBreedable) continue;
+            if (!plant.HasTrait(wave))
+                plant.SetTrait(new List<GeneticTrait>(plant.GetGeneticTrait()) { trait });
+            return plant;
+        }
+        return null;
+    }
+
     protected IEnumerator PracticeCatchingBug()
     {
         practiceBug = Instantiate(tutorialBugPrefab).GetComponent<TutorialBug>();

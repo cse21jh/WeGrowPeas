@@ -9,8 +9,10 @@ public sealed class TutorialChapter2 : TutorialChapter
     protected override IEnumerable<string> PracticeTriggers => new[] { "day03.shop", "day11.bugs", "day16.quests" };
     protected override string[] RequiredMessages => new[]
     {
-        "day01.start", "day03.shop", "day11.bugs", "day16.quests"
+        "day01.start", "day03.shop", "day07.pest", "day11.bugs", "day13.flood", "day16.quests"
     };
+
+    private Plant newTraitPlant;
 
     protected override List<GeneticTrait> InitialTraits(int index)
     {
@@ -25,7 +27,16 @@ public sealed class TutorialChapter2 : TutorialChapter
     protected override IEnumerator StartDay(int stage)
     {
         yield return base.StartDay(stage);
-        if (stage == 11)
+        // 새 웨이브가 처음 오기 3일 전에 그 형질을 지닌 식물을 준다. 바람은 시작 식물이 이미 지니고 있다.
+        if (stage == 7)
+        {
+            yield return GiveNewTraitPlant(WaveType.Pest, "day07.pest"); // 해충은 10일차에 처음 온다
+        }
+        else if (stage == 13)
+        {
+            yield return GiveNewTraitPlant(WaveType.Flood, "day13.flood"); // 홍수는 16일차에 처음 온다
+        }
+        else if (stage == 11)
         {
             yield return PracticeCatchingBug();
         }
@@ -40,6 +51,12 @@ public sealed class TutorialChapter2 : TutorialChapter
                     () => HighlightPhoneApp(PhoneManager.MENU_INDEX_QUEST)),
                 new PracticeGoal("inspect_quest", () => IsPhoneAppOpen(AppKey.Quest) && requestUI.HasExpandedRequest));
         }
+    }
+
+    private IEnumerator GiveNewTraitPlant(WaveType wave, string messages)
+    {
+        newTraitPlant = GivePlantFor(wave);
+        yield return PlayMessages(messages);
     }
 
     protected override IEnumerator StartFreeTime(int stage)
@@ -70,6 +87,10 @@ public sealed class TutorialChapter2 : TutorialChapter
             case "m021":
             case "m017":
                 HighlightPracticeBug();
+                break;
+            case "m022": // 해충에 강한 식물
+            case "m023": // 홍수에 강한 식물
+                Highlight(newTraitPlant);
                 break;
             case "m003": // 상점 안내
             case "m007": // 퀘스트 안내
