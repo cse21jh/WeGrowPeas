@@ -98,10 +98,10 @@ public class Bug : MonoBehaviour, IBug
         InitBug();
     }
 
-    /// <summary>소환한 직후(Start 전)에 부른다. 경고 없이 화면 안에서 잠든 채로 나타난다.</summary>
+    /// <summary>소환한 직후(Start 전)에 부른다. 경고 없이 낮에 벌레가 나타나는 자리에 잠든 채로 나타난다.</summary>
     public void SpawnAsleep() => IsAsleep = true;
 
-    /// <summary>밤이 되어 그 자리에서 잠든다. 화면 밖이나 UI 뒤에 있었으면 보고 잡을 수 있는 자리로 들어온다.</summary>
+    /// <summary>밤이 되어 있던 자리에서 그대로 잠든다.</summary>
     /// <returns>잠들었으면 true. 이미 잠들었거나 죽는 중이거나 잠들지 않는 벌레면 false.</returns>
     public bool FallAsleep()
     {
@@ -109,26 +109,24 @@ public class Bug : MonoBehaviour, IBug
 
         IsAsleep = true;
         HideWarningSign();
-        Motion.Position = transform.position;
-        Motion.MoveIntoSleepArea();
-        ApplyMotion();
+        Motion.Position = transform.position; // 지금 있는 자리에 머문다
         ShowAsleep();
         return true;
     }
 
     protected virtual void InitBug()
     {
+        // 잠든 채로 나타나는 벌레도 낮에 벌레가 나타나는 자리에 놓인다
+        Motion.PlaceAtRandomEdge();
+        transform.position = Motion.Position;
+
         if (IsAsleep)
         {
-            Motion.PlaceAsleep();
-            transform.position = Motion.Position;
             transform.rotation = Quaternion.Euler(0f, 0f, GameRun.Rng.Bug.Range(0f, 360f)); // 제각각 다른 쪽을 보고 눕는다
             ShowAsleep();
             return;
         }
 
-        Motion.PlaceAtRandomEdge();
-        transform.position = Motion.Position;
         StartCoroutine(Warning());
     }
 

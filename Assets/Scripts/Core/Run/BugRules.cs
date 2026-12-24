@@ -151,8 +151,6 @@ public interface IBugTargets
 public sealed class BugMotion
 {
     private const float WanderX = 9f, WanderY = 5f;
-    // 잠든 벌레가 놓이는 범위. 화면 가장자리의 UI(위쪽 상태 바, 오른쪽 폰 버튼, 왼쪽 아래 삽)에 가리지 않는 안쪽이다.
-    private const float SleepX = 7.2f, SleepTop = 2.8f, SleepBottom = -4.4f;
     private const float ArriveDistance = 0.5f;
 
     private readonly BugMove move;
@@ -175,7 +173,10 @@ public sealed class BugMotion
 
     public float Speed { get; }
     public Vector2 Position { get; set; }
-    /// <summary>화면 가장자리 네 곳(위, 오른쪽, 아래, 왼쪽) 가운데 한 곳의 바깥에 놓는다.</summary>
+    /// <summary>
+    /// 화면 가장자리 네 곳(위, 오른쪽, 아래, 왼쪽) 가운데 한 곳의 바깥에 놓는다.
+    /// 밤에 잠든 채로 나타나는 벌레도 같은 자리에 놓인다. 카메라나 UI에 맞춰 옮기지 않는다.
+    /// </summary>
     public void PlaceAtRandomEdge()
     {
         switch (GameRun.Rng.Bug.Range(0, 4))
@@ -186,17 +187,6 @@ public sealed class BugMotion
             default: Position = new Vector2(-10f, GameRun.Rng.Bug.Range(-5f, 5f)); break;
         }
     }
-
-    /// <summary>잠든 채로 나타나는 자리. 낮에 벌레가 나타나는 가장자리 가운데 한 곳이고, 보고 잡을 수 있게 화면 안쪽이다.</summary>
-    public void PlaceAsleep()
-    {
-        PlaceAtRandomEdge();
-        MoveIntoSleepArea();
-    }
-
-    /// <summary>화면 밖이나 UI 뒤에 있으면 보고 잡을 수 있는 자리로 들인다. 낮에 남은 벌레가 잠들 때도 쓴다.</summary>
-    public void MoveIntoSleepArea()
-        => Position = new Vector2(Mathf.Clamp(Position.x, -SleepX, SleepX), Mathf.Clamp(Position.y, SleepBottom, SleepTop));
 
     /// <summary>움직이기 시작할 때. 네펜데스에게서 풀려났을 때도 길을 새로 정한다.</summary>
     public void Begin()
