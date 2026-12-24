@@ -12,7 +12,7 @@ public abstract class MovablePlant : Plant
     private Grab grab;
     private PlantPickupMotion pickup;
     private float holdTime;
-    private const float HoldDuration = .7f;
+    private const float HoldDuration = .2f;
     private const float TapDuration = .25f;
 
     //옮기기 게이지
@@ -44,7 +44,7 @@ public abstract class MovablePlant : Plant
         if (isOnGoldenSoil())
             stemController.SetGold(true);
         if (holdGaugeCanvasObj) holdGaugeCanvasObj.SetActive(false);
-        if(GameManager.Instance)
+        if (GameManager.Instance)
             CheckResistanceScouterImage(GameManager.Instance.enemyController.CurrentWave.WaveType);
     }
 
@@ -210,7 +210,7 @@ public abstract class MovablePlant : Plant
     {
         if (!grid.Scouter.HasResistanceScouter || !grid.Scouter.IsScouterOn)
             return;
-        if(GetResistanceValue((int)wave) <= 0.5f)
+        if (GetResistanceValue((int)wave) <= 0.5f)
         {
             ShowResistanceScouterImage();
         }
