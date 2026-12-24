@@ -51,6 +51,7 @@ public class TimerUI : MonoBehaviour
         countdownRoutine = StartCoroutine(BreedingCountdown());
     }
 
+    // 밤에는 제한 시간이 없다. 세지 않고 빈 타임바만 보여 준다.
     public void StartPhoneTimer()
     {
         if (countdownRoutine != null)
@@ -59,26 +60,6 @@ public class TimerUI : MonoBehaviour
             countdownRoutine = null;
         }
 
-        // 제한 시간이 없는 밤은 세지 않고 빈 타임바만 보여 준다
-        if (!HasNightTimeLimit)
-        {
-            ShowUntimedNight();
-            return;
-        }
-
-        if (GameManager.Instance != null)
-            maxBreedingTime = (int)GameManager.Instance.phoneManager.GetMaxPhoneTimer();
-        else
-            maxBreedingTime = 30;
-
-        countdownRoutine = StartCoroutine(PhoneCountdown());
-    }
-
-    private static bool HasNightTimeLimit
-        => GameManager.Instance == null || GameManager.Instance.phoneManager.HasNightTimeLimit;
-
-    private void ShowUntimedNight()
-    {
         textTimer.text = "";
         textTimer.color = Color.white;
         breedTimerController.SetFill(0f);
@@ -124,20 +105,16 @@ public class TimerUI : MonoBehaviour
         }
     }
 
+    // 밤이나 세금 압류 유예가 끝났다. 세던 중이면(유예 시간) 멈추고, 타임바는 다 지나간 모양으로 채운다.
     public void StopTimerByPhone()
     {
         if (countdownRoutine != null)
         {
             textTimer.text = $"{maxBreedingTime}s";
-            breedTimerController.SetFill(1f);
             textTimer.color = Color.black;
             StopCoroutine(countdownRoutine);
         }
-        else if (!HasNightTimeLimit)
-        {
-            // 제한 시간이 없던 밤이 끝났다: 밤이 다 지나간 모양으로 채운다
-            breedTimerController.SetFill(1f);
-        }
+        breedTimerController.SetFill(1f);
     }
 
     public void UpdateMaxTimerCount()
@@ -149,12 +126,7 @@ public class TimerUI : MonoBehaviour
 
     public void UpdatePhoneMaxTimerCount()
     {
-        if (!HasNightTimeLimit)
-            textTimer.text = "";
-        else if (GameManager.Instance != null)
-            textTimer.text = $"{(int)GameManager.Instance.phoneManager.GetMaxPhoneTimer()}s";
-        else
-            textTimer.text = $"30s";
+        textTimer.text = "";
         breedTimerController.SetFill(0f);
         textTimer.color = Color.black;
     }
@@ -214,56 +186,6 @@ public class TimerUI : MonoBehaviour
             }
 
             yield return new WaitForSeconds(1f); // 더 부드러운 업데이트를 위해 0.1초마다
-        }
-    }
-
-    private IEnumerator PhoneCountdown()
-    {
-        if (GameManager.Instance?.Tutorial != null)
-        {
-            PhoneManager phone = GameManager.Instance.phoneManager;
-            int displayedSeconds = -1;
-            while (phone.IsPhonePhase)
-            {
-                float remaining = Mathf.Max(0f, phone.RemainingPhoneTime);
-                int seconds = Mathf.CeilToInt(remaining);
-                if (seconds != displayedSeconds)
-                {
-                    textTimer.color = remaining <= 10f ? Color.red : Color.white;
-                    textTimer.text = $"{seconds}s";
-                    displayedSeconds = seconds;
-                }
-                breedTimerController.SetFill(1f - remaining / maxBreedingTime);
-                yield return null;
-            }
-            yield break;
-        }
-
-        int timeLeft = maxBreedingTime;
-        textTimer.color = Color.white;
-        breedTimerController.SetFillImmediately(0f);
-
-        while (timeLeft >= 0)
-        {
-
-            if (GameManager.Instance == null)
-            {
-                yield return null;
-                continue;
-            }
-
-            if (GameManager.Instance.GetGameIsStopped())
-            {
-                yield return null;
-                continue;
-            }
-
-            if (timeLeft <= 10) textTimer.color = Color.red;
-
-            textTimer.text = $"{timeLeft}s";
-            yield return new WaitForSeconds(1f);
-            timeLeft--;
-            breedTimerController.SetFill(1 - (timeLeft / (float)maxBreedingTime));
         }
     }
 

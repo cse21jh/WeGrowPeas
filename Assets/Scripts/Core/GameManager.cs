@@ -275,12 +275,18 @@ public class GameManager : Singleton<GameManager>
             });
         }
 
-        grid.Bugs.BeginNight(); // 남은 벌레가 잠들고, 낮을 스킵해 나오지 못한 벌레가 잠든 채로 나타난다
-        yield return StartCoroutine(phoneManager.PhonePhase());
-        grid.Bugs.EndNight(); // 아침: 밤새 잡히지 않은 벌레는 사라진다
+        yield return StartCoroutine(NightFreeTimeRoutine());
 
         gcController.ToggleGlow(false);
         yield return waveManager.StartCoroutine(waveManager.StopNightCoroutine());
+    }
+
+    /// <summary>밤의 자유시간. 스킵할 때까지 이어진다. 본 게임과 튜토리얼이 함께 쓴다.</summary>
+    public IEnumerator NightFreeTimeRoutine()
+    {
+        grid.Bugs.BeginNight(); // 남은 벌레가 잠들고, 낮을 스킵해 나오지 못한 벌레가 잠든 채로 나타난다
+        yield return phoneManager.PhonePhase();
+        grid.Bugs.EndNight(); // 아침: 밤새 잡히지 않은 벌레는 사라진다
     }
 
     /// <summary>튜토리얼의 낮. 본 게임과 같은 앞뒤 처리를 한다.</summary>

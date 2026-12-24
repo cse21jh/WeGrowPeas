@@ -106,7 +106,6 @@ public class PhoneManager : Singleton<PhoneManager>
     [SerializeField] public TaxCanvasController taxCanvas; // Renewal 국세청 UI
 
     //폰 페이즈 관련
-    private float phoneTimer = 0;
     public bool IsPhonePhase => isPhoneTime;
     private bool skipPhoneTime = false;
     private bool isPhoneTime = false;
@@ -370,12 +369,8 @@ public class PhoneManager : Singleton<PhoneManager>
     {
         TutorialChapter tutorial = GameManager.Instance.Tutorial;
         isPhoneTime = true;
-        // 본편의 밤에는 밭을 계속 만질 수 있다(벌레 잡기, 식물 옮기기, 판매). 튜토리얼의 밤은 폰만 다룬다.
-        bool blocksFarmInput = tutorial != null;
-        if (blocksFarmInput) ClickRouter.Instance.IsBlockedByUI = true;
         if (tutorial != null && tutorial.WaitingForFirstTax)
         {
-            phoneTimer = 0f;
             skipPhoneTimeButton.SetActive(false);
             yield return new WaitUntil(() => !tutorial.WaitingForFirstTax);
         }
@@ -389,8 +384,6 @@ public class PhoneManager : Singleton<PhoneManager>
 
         if (tutorial != null) skipPhoneTime = false;
         skipPhoneTimeButton.SetActive(true);
-        bool hasTimeLimit = HasNightTimeLimit;
-        phoneTimer = hasTimeLimit ? GetMaxPhoneTimer() : 0f;
         phoneTimerUI.StartPhoneTimer();
 
         // 세금 미납 경고: 국세청(Tax) 앱 아이콘에 빨간 red dot(Mandatory)을 띄우되,
@@ -399,16 +392,14 @@ public class PhoneManager : Singleton<PhoneManager>
         if (tutorial == null && IsTaxUnpaidNight())
             UpdateAppAlarmState(AppKey.Tax, AlarmState.Mandatory, pauseIfMandatory: false);
 
-        // 제한 시간이 없는 밤은 스킵해야만 끝난다
-        while (!skipPhoneTime && (!hasTimeLimit || phoneTimer > 0))
+        // 밤에는 제한 시간이 없어 스킵해야만 끝난다. 그동안 밭도 만질 수 있다(벌레 잡기, 식물 옮기기, 판매).
+        while (!skipPhoneTime)
         {
             if (GameManager.Instance.GetGameIsStopped())
             {
                 yield return null;
                 continue;
             }
-
-            if (hasTimeLimit) phoneTimer -= Time.deltaTime;
 
             if (GameInput.GetDown(GameAction.Skip))
             {
@@ -419,7 +410,6 @@ public class PhoneManager : Singleton<PhoneManager>
         }
         phoneTimerUI.StopTimerByPhone();
         skipPhoneTimeButton.SetActive(false);
-        if (blocksFarmInput) ClickRouter.Instance.IsBlockedByUI = false;
         skipPhoneTime = false;
         isPhoneTime = false;
 
@@ -451,15 +441,6 @@ public class PhoneManager : Singleton<PhoneManager>
         phoneTimerUI = timerUI;
     }
 
-    /// <summary>
-    /// 밤에 제한 시간이 있는가. 본편의 밤은 제한 없이 스킵으로만 넘어가고, 튜토리얼의 밤만 시간이 흐른다.
-    /// </summary>
-    public bool HasNightTimeLimit => GameManager.Instance == null || GameManager.Instance.Tutorial != null;
-
-    /// <summary>제한 시간이 있는 밤의 길이(초). <see cref="HasNightTimeLimit"/>일 때만 의미가 있다.</summary>
-    public float GetMaxPhoneTimer()
-        => GameManager.Instance?.Tutorial != null ? TutorialChapter.PhoneSeconds : 30f;
-
     public void SkipPhoneTime()
     {
         if (GameManager.Instance.GetGameIsStopped())
@@ -468,8 +449,6 @@ public class PhoneManager : Singleton<PhoneManager>
         if (tutorial != null && (!isPhoneTime || tutorial.WaitingForFirstTax)) return;
         skipPhoneTime = true;
     }
-
-    public float RemainingPhoneTime => phoneTimer;
 
     private bool CanOpenPhone => GameManager.Instance?.Tutorial?.CanOpenPhone != false;
 
@@ -875,7 +854,6 @@ public class PhoneManager : Singleton<PhoneManager>
         SetPhoneTimer();
 
         skipPhoneTimeButton.SetActive(true);
-        phoneTimer = GetMaxPhoneTimer();
         phoneTimerUI.StartPhoneTimer();
     }
 

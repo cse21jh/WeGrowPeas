@@ -250,8 +250,8 @@ public class BreedingController : MonoBehaviour
             yield return null;
         }
 
-        // 낮을 스킵했으면 남은 시간 동안 나왔을 벌레가 밤에 잠든 채로 나온다 (튜토리얼 제외)
-        if (isBreedSkipButtonPressed && tutorial == null) grid.Bugs.SkipRestOfDay(breedTimer);
+        // 낮을 스킵했으면 남은 시간 동안 나왔을 벌레가 밤에 잠든 채로 나온다
+        if (isBreedSkipButtonPressed && tutorial?.CanSpawnBugs != false) grid.Bugs.SkipRestOfDay(breedTimer);
 
         if (breedObj1 != null) breedObj1.GetComponent<Plant>().MakeDefaultSprite();
         if (breedObj2 != null) breedObj2.GetComponent<Plant>().MakeDefaultSprite();

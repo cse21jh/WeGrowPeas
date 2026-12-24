@@ -67,6 +67,7 @@ public sealed class TutorialChapter2 : TutorialChapter
                 break;
             case "m005":
             case "m006":
+            case "m021":
             case "m017":
                 HighlightPracticeBug();
                 break;

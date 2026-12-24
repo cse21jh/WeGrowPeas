@@ -7,7 +7,6 @@ using UnityEngine.UI;
 public abstract class TutorialChapter : MonoBehaviour
 {
     public const float DaySeconds = 30f;
-    public const float PhoneSeconds = 15f;
 
     [SerializeField] private Chat chat;
     [SerializeField] private Shovel shovel;
@@ -194,7 +193,7 @@ public abstract class TutorialChapter : MonoBehaviour
             game.SetTutorialNightGlow(true);
             yield return game.waveManager.StartNightCoroutine();
             yield return StartFreeTime(stage);
-            yield return game.phoneManager.PhonePhase();
+            yield return game.NightFreeTimeRoutine();
             game.SetTutorialNightGlow(false);
             yield return game.waveManager.StopNightCoroutine();
             if (questsUnlocked) game.Day.PassQuestDay();
