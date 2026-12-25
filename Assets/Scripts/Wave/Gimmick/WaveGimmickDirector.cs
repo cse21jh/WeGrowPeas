@@ -1,0 +1,68 @@
+/// <summary>
+/// 강화 웨이브가 낮 동안 화면에서 벌이는 일을 맡는다. 무엇을 할지는 웨이브마다 다른 <see cref="WaveGimmickAct"/>가 정한다.
+/// 낮의 시간은 교배 진행 쪽에서 <see cref="Tick"/>으로 넘겨 준다. (<see cref="BugSpawner"/>와 같은 방식)
+///
+/// 오늘이 강화 웨이브인지는 하루를 시작할 때 한 번만 읽는다.
+/// 웨이브 판정이 끝나면 <see cref="WaveState.Gimmick"/>은 이미 내일의 값이라서, 끝낼 때는 다시 읽지 않는다.
+/// </summary>
+public sealed class WaveGimmickDirector
+{
+    private readonly Grid grid;
+
+    private bool running;
+    private WaveGimmickAct act;
+
+    /// <summary>강화 웨이브의 낮이 진행 중인가. 예고와 경고는 이 동안에만 나온다.</summary>
+    public bool IsRunning => running;
+
+    public WaveGimmickDirector(Grid grid) => this.grid = grid;
+
+    /// <summary>하루를 시작한다. 오늘이 강화 웨이브면 기믹을 시작하고 타이머 말풍선으로 예고한다.</summary>
+    public void BeginDay()
+    {
+        Stop(false, 0f);
+
+        WaveState waves = grid.Enemy.Waves;
+        if (!waves.Gimmick.IsActive) return;
+
+        running = true;
+        act = Create(waves);
+        act?.Begin(grid);
+        grid.Enemy.PinWaveText(true);
+    }
+
+    /// <param name="remainingSeconds">낮이 끝날 때까지 남은 시간.</param>
+    public void Tick(float deltaTime, float remainingSeconds) => act?.Tick(deltaTime, remainingSeconds);
+
+    /// <summary>낮이 끝났다.</summary>
+    /// <param name="skipped">남은 낮을 스킵했는가.</param>
+    public void EndDay(bool skipped, float remainingSeconds) => Stop(skipped, remainingSeconds);
+
+    /// <summary>타임머신으로 오늘 웨이브를 건너뛰었다. 기믹도 함께 사라진다.</summary>
+    public void Cancel() => Stop(false, 0f);
+
+    private void Stop(bool daySkipped, float remainingSeconds)
+    {
+        if (!running) return;
+        running = false;
+
+        act?.End(daySkipped, remainingSeconds);
+        act = null;
+        grid.Enemy.PinWaveText(false);
+    }
+
+    private static WaveGimmickAct Create(WaveState waves)
+    {
+        switch (waves.Current)
+        {
+            case WaveType.Wind:
+            case WaveType.Flood:
+            case WaveType.Drought:
+            case WaveType.Cold:
+                return new WeakenWarningAct(waves);
+
+            default:
+                return null;
+        }
+    }
+}

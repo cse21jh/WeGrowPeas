@@ -134,6 +134,8 @@ public class GameDebugPanel : MonoBehaviour
                     if (drawn % 3 == 0) GUILayout.EndHorizontal();
                 }
                 if (drawn % 3 != 0) GUILayout.EndHorizontal();
+
+                DrawWaveGimmickSection(ec);
             }
         }
 
@@ -183,6 +185,41 @@ public class GameDebugPanel : MonoBehaviour
 
         GUILayout.EndScrollView();
         GUILayout.EndArea();
+    }
+
+    // 강화 웨이브: 추첨을 기다리지 않고 바로 보거나, 다음 추첨을 강제로 당첨시킨다.
+    private static void DrawWaveGimmickSection(EnemyController ec)
+    {
+        WaveGimmickState gimmick = ec.Waves.Gimmick;
+        GUILayout.Label($"[강화 웨이브] 오늘: {(gimmick.IsActive ? "강화" : "보통")} / 연속 미등장 {gimmick.Misses}회");
+
+        GUILayout.Label("오늘 웨이브를 강화 웨이브로 바꿔 바로 시작 (낮에만)");
+        int drawn = 0;
+        foreach (WaveType wt in (WaveType[])System.Enum.GetValues(typeof(WaveType)))
+        {
+            if (!WaveGimmickRules.HasGimmick(wt)) continue;
+            if (drawn % 4 == 0) GUILayout.BeginHorizontal();
+            if (wt == WaveType.Wind)
+            {
+                if (GUILayout.Button("Wind←")) ec.DebugStartGimmickToday(wt, windFromLeft: false);
+                if (GUILayout.Button("Wind→")) ec.DebugStartGimmickToday(wt, windFromLeft: true);
+                drawn += 2;
+            }
+            else
+            {
+                if (GUILayout.Button(wt.ToString())) ec.DebugStartGimmickToday(wt, gimmick.WindFromLeft);
+                drawn++;
+            }
+            if (drawn % 4 == 0) GUILayout.EndHorizontal();
+        }
+        if (drawn % 4 != 0) GUILayout.EndHorizontal();
+
+        GUILayout.BeginHorizontal();
+        if (GUILayout.Button(WaveGimmickDebug.ForceNext ? "다음 웨이브 강화 (예약됨)" : "다음 웨이브 강화"))
+            WaveGimmickDebug.ForceNext = !WaveGimmickDebug.ForceNext;
+        if (GUILayout.Button(WaveGimmickDebug.ForceAlways ? "항상 강화: 켜짐" : "항상 강화: 꺼짐"))
+            WaveGimmickDebug.ForceAlways = !WaveGimmickDebug.ForceAlways;
+        GUILayout.EndHorizontal();
     }
 
     /// <summary>디버그 전용: 벌레(또는 확률에 따라 무당벌레) 1마리를 즉시 소환한다. 등장 스테이지 제한 무시.</summary>

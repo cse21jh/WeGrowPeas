@@ -241,6 +241,22 @@ public class EnemyController : MonoBehaviour
         Debug.Log($"[Debug] 다음 웨이브 → {waveType}");
     }
 
+    /// <summary>디버그 전용: 오늘 웨이브를 지정한 종류의 강화 웨이브로 바꾸고 기믹을 바로 시작한다. 낮에만 된다.</summary>
+    public void DebugStartGimmickToday(WaveType waveType, bool windFromLeft)
+    {
+        if (!grid.Breeder.GetIsBreeding() || !WaveGimmickRules.HasGimmick(waveType)) return;
+
+        Waves.Current = waveType;
+        Waves.Gimmick.Restore(true, Waves.Gimmick.Misses, windFromLeft);
+        setWave = waveType;
+        FenceUIManager.Instance.SetWaveHighlight(CurrentWave);
+        grid.Scouter.UpdateResistanceScouterImageInGrid(waveType);
+        SetCurrentWaveTimer();
+        grid.Gimmicks.BeginDay();
+
+        Debug.Log($"[Debug] 오늘 웨이브 → 강화 {waveType}");
+    }
+
     public void SetCurrentWaveTimer()
     {
         breedTimerManager.SetTimer(Waves.Current);
@@ -297,6 +313,7 @@ public class EnemyController : MonoBehaviour
 
         if (grid.Breeder.GetIsBreeding() && Waves.SkipToday())
         {
+            grid.Gimmicks.Cancel(); // 강화 웨이브였다면 기믹도 함께 사라진다
             SetWaveSkipCountText();
             ShowNextWaveText();
         }
@@ -306,13 +323,36 @@ public class EnemyController : MonoBehaviour
         return;
     }
 
-    public string NextWaveDescription => GameRun.Curse.WaveBlind ? "???" : CurrentWave.WaveDescription;
+    /// <summary>
+    /// 타이머 말풍선의 문구. 강화 웨이브는 그날 낮이 시작되어야 예고한다.
+    /// (웨이브가 끝나면 다음 날 것이 미리 정해지지만, 전날 저녁과 밤에는 알려 주지 않는다)
+    /// </summary>
+    public string NextWaveDescription
+    {
+        get
+        {
+            // 저주(기상이변): 웨이브 유형 확인 불가
+            bool blind = GameRun.Curse.WaveBlind;
+            if (grid != null && grid.Gimmicks.IsRunning)
+                return blind ? Loc.T("game.wave.gimmick_unknown") : CurrentWave.GimmickDescription;
+            return blind ? "???" : CurrentWave.WaveDescription;
+        }
+    }
 
     public void ShowNextWaveText()
     {
-        // 저주(기상이변): 웨이브 유형 확인 불가
         shownWaveText = NextWaveDescription;
         nextWaveText.text = shownWaveText;
+    }
+
+    private WaveTextBoxController waveTextBox;
+
+    /// <summary>강화 웨이브 날: 타이머의 말풍선을 하루 내내 띄워 둔다. 문구는 <see cref="NextWaveDescription"/>이 정한다.</summary>
+    public void PinWaveText(bool pinned)
+    {
+        if (pinned) ShowNextWaveText(); // 기믹이 시작되어야 문구가 기믹 예고로 바뀐다
+        if (waveTextBox == null) waveTextBox = nextWaveText.GetComponentInParent<WaveTextBoxController>(true);
+        if (waveTextBox != null) waveTextBox.SetPinned(pinned);
     }
 
     public void SetNextWaveText(string text)

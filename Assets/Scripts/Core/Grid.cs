@@ -57,6 +57,10 @@ public class Grid : MonoBehaviour, IBugTargets
     public BugSpawner Bugs => bugs ??= new BugSpawner(Board, Modifiers, bugPrefabs, ladybugPrefabs);
     private BugSpawner bugs;
 
+    /// <summary>강화 웨이브가 낮 동안 벌이는 일.</summary>
+    public WaveGimmickDirector Gimmicks => gimmicks ??= new WaveGimmickDirector(this);
+    private WaveGimmickDirector gimmicks;
+
     /// <summary>비료, 황금 토양, 페트병처럼 땅에 놓이는 효과.</summary>
     public SoilEffects Soil => soil ??= new SoilEffects(this, petBottleMarkerPrefab, goldSoilMarkerPrefab);
     private SoilEffects soil;

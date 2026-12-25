@@ -199,6 +199,7 @@ public class BreedingController : MonoBehaviour
         isBreedSkipButtonPressed = false;
 
         if (tutorial?.CanSpawnBugs != false) grid.Bugs.BeginDay();
+        if (tutorial == null) grid.Gimmicks.BeginDay(); // 오늘이 강화 웨이브면 기믹이 시작된다
 
         while ((untimedPractice || breedTimer > 0) && !isBreedSkipButtonPressed)
         {
@@ -237,6 +238,7 @@ public class BreedingController : MonoBehaviour
             }
 
             if (tutorial?.CanSpawnBugs != false) grid.Bugs.Tick(Time.deltaTime);
+            grid.Gimmicks.Tick(Time.deltaTime, breedTimer);
 
             if (isBreedButtonPressed || GameInput.GetDown(GameAction.Breed))
             {
@@ -252,6 +254,7 @@ public class BreedingController : MonoBehaviour
 
         // 낮을 스킵했으면 남은 시간 동안 나왔을 벌레가 밤에 잠든 채로 나온다
         if (isBreedSkipButtonPressed && tutorial?.CanSpawnBugs != false) grid.Bugs.SkipRestOfDay(breedTimer);
+        grid.Gimmicks.EndDay(isBreedSkipButtonPressed, breedTimer);
 
         if (breedObj1 != null) breedObj1.GetComponent<Plant>().MakeDefaultSprite();
         if (breedObj2 != null) breedObj2.GetComponent<Plant>().MakeDefaultSprite();
