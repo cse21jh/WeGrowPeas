@@ -170,6 +170,9 @@ public class Bug : MonoBehaviour, IBug
         movingCoroutine = StartCoroutine(Moving());
     }
 
+    /// <summary>스스로 움직일 수 있는가. 아니면 그 자리에 머문다.</summary>
+    protected virtual bool CanMove => grid.Breeder.GetIsBreeding() && !isDie && !isHit;
+
     protected virtual IEnumerator Moving()
     {
         Motion.Position = transform.position; // 무당벌레는 벌레를 쫓다가 다른 자리에서 다시 시작한다
@@ -177,7 +180,7 @@ public class Bug : MonoBehaviour, IBug
         yield return null;
 
         // 잠든 동안에는 그 자리에 머문다
-        while (IsAsleep || Motion.Step(Time.deltaTime, grid.Breeder.GetIsBreeding() && !isDie && !isHit, Targets))
+        while (IsAsleep || Motion.Step(Time.deltaTime, CanMove, Targets))
         {
             ApplyMotion();
             yield return null;

@@ -27,6 +27,8 @@ public static class ResourcePaths
     public const string WaveGimmickGiantBugPrefab = "Prefabs/WaveGimmick/GiantBug";
     /// <summary>강화 홍수 날 낮에 잠기는 가로줄부터 화면 아래쪽을 덮는 얕은 물. <see cref="FloodWaterVisual"/>이 붙어 있어야 한다.</summary>
     public const string WaveGimmickFloodWaterPrefab = "Prefabs/WaveGimmick/FloodWater";
+    /// <summary>강화 웨이브를 처음 만난 날 설명 메시지 옆에 띄우는 예시 사진 창. <see cref="WaveGimmickGuidePopup"/>이 붙어 있어야 한다.</summary>
+    public const string WaveGimmickGuidePopupPrefab = "Prefabs/WaveGimmick/GuidePopup";
     public const string AchievementListPopupPrefab = "Prefabs/UI/AchievementListPopup";
     public const string AchievementToastPrefab = "Prefabs/UI/AchievementToast";
     public const string PeaFaceSheet = "peaFace_1-sheet";

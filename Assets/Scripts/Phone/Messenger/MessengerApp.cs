@@ -111,6 +111,12 @@ public class MessengerApp : MonoBehaviour
 
     public bool IsDisplayingMessages { get; private set; }
     public bool IsMandatoryPopupOpen => mandatoryPopupOpen;
+
+    /// <summary>필수 메시지 창이 지금 이 트리거의 메시지를 보여 주고 있는가.</summary>
+    public bool IsShowingMandatoryMessage(string triggerId)
+        => mandatoryPopupOpen && mandatoryPopupIndex < mandatoryEntries.Count
+            && mandatoryEntries[mandatoryPopupIndex].reference.message.triggerId == triggerId;
+
     public event Action<MandatoryMessageHandle> OnMandatoryAdvanceBlocked;
     internal event Action<Chat, ChatMessage> OnMandatoryMessageShown;
     internal event Action OnMandatoryMessagesClosed;

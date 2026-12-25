@@ -93,6 +93,18 @@ public static class WaveGimmickRules
         }
     }
 
+    /// <summary>대상 조건에 들어가는 숫자. 홍수는 잠기는 가로줄, 가뭄과 추위는 이웃 수. 설명 문구에 쓴다.</summary>
+    public static int GetConditionNumber(WaveType wave)
+    {
+        switch (wave)
+        {
+            case WaveType.Flood: return Config.floodRow;
+            case WaveType.Drought: return Config.droughtNeighborCount;
+            case WaveType.Cold: return Config.coldNeighborCount;
+            default: return 0;
+        }
+    }
+
     /// <summary>
     /// 오늘 웨이브에서 저항력이 깎이는 식물의 칸을 모은다.
     /// 강화 웨이브가 아니거나 저항력을 건드리지 않는 기믹이면 비어 있다. 완두와 땅콩만 대상이다.

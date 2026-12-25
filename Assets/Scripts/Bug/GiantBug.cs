@@ -16,6 +16,8 @@ public class GiantBug : Bug
     protected override bool SleepsAtNight => false;
     // 한 포기를 먹고 나면 한동안 그 자리에 머문다. 그 사이에 밀어내지 않으면 옆의 식물로 넘어간다.
     protected override float EatingSeconds => WaveGimmickRules.Config.giantBugEatSeconds;
+    // 첫 등장 설명처럼 메시지로 게임이 멈춘 동안에는 다가오지 않는다
+    protected override bool CanMove => base.CanMove && !GameManager.Instance.GetGameIsStopped();
 
     protected override IEnumerator HitBug()
     {
