@@ -10,6 +10,9 @@ public sealed class WaveState
     public WaveType? Second { get; set; }
     public int Skips { get; set; }
 
+    /// <summary>강화 웨이브: 오늘 웨이브(<see cref="Current"/>)에 붙는 기믹.</summary>
+    public WaveGimmickState Gimmick { get; } = new WaveGimmickState();
+
     /// <summary>새 게임. 첫 웨이브는 항상 자연사다.</summary>
     public void Init(int? stage)
     {
@@ -24,6 +27,7 @@ public sealed class WaveState
     {
         Last = Current;
         Current = Next ?? WaveType.None;
+        Gimmick.Roll(Current);
         Next = Deck.PickNext(Current, stage);
         Second = Deck.PickNextSecond(Next.Value, stage);
     }
@@ -41,6 +45,7 @@ public sealed class WaveState
     {
         if (Skips <= 0 || Current == WaveType.None) return false;
         Current = WaveType.None;
+        Gimmick.Cancel();
         Skips--;
         return true;
     }

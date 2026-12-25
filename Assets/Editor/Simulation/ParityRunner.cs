@@ -397,7 +397,6 @@ public static class ParityRunner
         }
 
         public void AppendExtra(StringBuilder sb)
-            => ParityScript.AppendShared(sb, Game.enemyController.CurrentWave.WaveType, Game.enemyController.NextWave.WaveType,
-                Game.enemyController.GetNextSecondWave()?.WaveType, CurseManager.Instance.Board, Game.modManager.Mods, shop?.GetInventory());
+            => ParityScript.AppendShared(sb, Game.enemyController.Waves, CurseManager.Instance.Board, Game.modManager.Mods, shop?.GetInventory());
     }
 }

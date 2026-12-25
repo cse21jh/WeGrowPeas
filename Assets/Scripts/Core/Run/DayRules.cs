@@ -30,18 +30,24 @@ public static class DayRules
     private const float PeanutCopyProbability = 0.25f;
 
     /// <summary>웨이브 판정 전체. 흡수 비료 → 웨이브 → (저주) 두 번째 웨이브 → 버섯 → 해동.</summary>
+    /// <param name="gimmick">강화 웨이브면 대상 식물의 저항력이 이번 판정에만 깎인다. 두 번째 웨이브에는 적용하지 않는다.</param>
     /// <param name="pickSecondWave">저주(이중 웨이브)일 때 두 번째 웨이브를 정한다. 첫 판정이 끝난 뒤 불린다.</param>
-    public static void ResolveWave(FieldState field, WaveType wave, Func<WaveType?> pickSecondWave, IFieldActions actions)
+    public static void ResolveWave(FieldState field, WaveType wave, WaveGimmickState gimmick, Func<WaveType?> pickSecondWave, IFieldActions actions)
     {
         field.Soil.ProcessResistanceAbsorption();
 
         if (wave != WaveType.None)
         {
+            // 판정 도중 식물이 죽어도 대상이 바뀌지 않게 먼저 모아 둔다
+            var weakened = new List<int>();
+            WaveGimmickRules.CollectWeakened(field.Board, wave, gimmick, weakened);
+            float weakenedMultiplier = WaveGimmickRules.GetResistanceMultiplier(wave);
+
             for (int idx = 0; idx < field.Board.CellCount; idx++)
             {
                 if (!field.Board.States.TryGetValue(idx, out PlantState plant)) continue;
 
-                if (plant.CanResist(wave))
+                if (plant.CanResist(wave, weakened.Contains(idx) ? weakenedMultiplier : 1f))
                 {
                     // 특수(도박꾼): 저항력 40% 이하인 웨이브를 스스로 버티면 가격의 20%
                     if (GameRun.Special.Has("gambler") && !plant.IsFrozen && plant.GetResistanceValue((int)wave) <= 0.4f)

@@ -174,6 +174,13 @@ public class WaveSave
     public int remainWaveSkipCount;
     public int[] waveKillCount = new int[8];
 
+    /// <summary>강화 웨이브: 오늘 웨이브가 강화 웨이브인가.</summary>
+    public bool gimmickActive;
+    /// <summary>강화 웨이브: 마지막 등장 뒤로 그냥 지나간 웨이브 수.</summary>
+    public int gimmickMisses;
+    /// <summary>강화 웨이브(바람): 왼쪽에서 불어오는가.</summary>
+    public bool gimmickWindFromLeft;
+
     public List<WaveType> stageWaveRecord = new();
     public List<int> stageKillRecord = new();
     public List<int> stageNoTraitRecord = new();

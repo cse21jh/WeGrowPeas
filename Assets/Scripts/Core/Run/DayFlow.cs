@@ -117,7 +117,7 @@ public sealed class DayFlow
     }
 
     public void ResolveWave()
-        => DayRules.ResolveWave(world.Field, world.Waves.Current, () => world.Waves.GetSecondToday(Stage), world.Actions);
+        => DayRules.ResolveWave(world.Field, world.Waves.Current, world.Waves.Gimmick, () => world.Waves.GetSecondToday(Stage), world.Actions);
 
     public void PassQuestDay()
     {

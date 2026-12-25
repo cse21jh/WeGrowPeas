@@ -81,7 +81,8 @@ public class SimRunResult
 /// <summary>
 /// 씬 없이 한 판을 돌린다. 교배, 웨이브, 죽음, 저항력, 판매가는 게임과 같은 코드를 쓴다.
 ///
-/// 아직 없는 것: 특성, 교배 시간 제한(시간은 금이다).
+/// 아직 없는 것: 특성, 교배 시간 제한(시간은 금이다),
+/// 강화 웨이브가 낮 동안 실시간으로 벌이는 일(해충의 큰 벌레, 폭우의 번개, 더위의 불). 저항력이 깎이는 강화 웨이브는 게임과 같다.
 /// 경제, 세금, 기간제 보정도 게임과 같은 상태 클래스를 쓴다. 강제 매각의 10초 유예만 없다(봇은 기다리지 않는다).
 /// </summary>
 public sealed partial class RunSimulator : IFieldActions, IDayWorld
@@ -139,6 +140,7 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
         WaveSchedule.Reload();
         TaxSchedule.Reload();
         DawnSystem.Reload();
+        WaveGimmickRules.Reload();
 
         LoadItems();
         var results = new List<SimRunResult>(config.runs);

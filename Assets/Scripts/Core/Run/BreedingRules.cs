@@ -218,13 +218,13 @@ public static class BreedingRules
         }
     }
 
-    /// <summary>변종 발생 확률(%) = 기본 1% + 새벽 + 저주(돌연변이) + 슈퍼 변종.</summary>
+    /// <summary>변종 발생 확률(%) = 기본 1% + 저주(돌연변이) + 슈퍼 변종.</summary>
     public static float GetMutationChancePercent(GridModifiers modifiers)
     {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         if (MutationDebug.HasChanceOverride) return MutationDebug.ChanceOverride; // 디버그 패널(F11)
 #endif
-        return 1f + GameRun.Dawn.mutationChanceAddPercent + GameRun.Curse.MutationAddPercent
+        return 1f + GameRun.Curse.MutationAddPercent
             + (modifiers != null ? modifiers.SuperMutationChanceBonus : 0f);
     }
 

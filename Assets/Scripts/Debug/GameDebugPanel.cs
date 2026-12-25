@@ -74,7 +74,7 @@ public class GameDebugPanel : MonoBehaviour
         GUILayout.Label("[변종]");
         GUILayout.Label(MutationDebug.HasChanceOverride
             ? $"발생 확률: {MutationDebug.ChanceOverride:0.#}% (강제)"
-            : "발생 확률: 기본(1% + 새벽/저주)");
+            : "발생 확률: 기본(1% + 저주)");
         GUILayout.BeginHorizontal();
         if (GUILayout.Button("기본")) MutationDebug.ChanceOverride = -1f;
         if (GUILayout.Button("50%")) MutationDebug.ChanceOverride = 50f;

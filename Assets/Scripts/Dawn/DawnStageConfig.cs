@@ -52,9 +52,9 @@ public class DawnStageData
     [Balance("저주 단계")]
     [Tooltip("저주 단계(0=없음). 저주 로직은 추후 구현")]
     public int curseLevel = 0;
-    [Balance("변종 확률+%p")]
-    [Tooltip("변종 발생 확률 증가(%p, 가산)")]
-    public float mutationChanceAddPercent = 0f;
+    [Balance("강화 웨이브 확률+%p")]
+    [Tooltip("강화 웨이브 등장 확률(%p, 가산). 누적값에서 시작해 등장하지 않은 날마다 누적값만큼 오르고, 등장하면 처음으로 돌아간다")]
+    public float waveGimmickChancePercent = 0f;
     [Balance("벌레 가격-")]
     [Tooltip("벌레 기본 가격 감소(가산)")]
     public int bugPriceReduction = 0;

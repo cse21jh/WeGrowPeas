@@ -391,6 +391,9 @@ public class EnemyController : MonoBehaviour
         save.lastWaveType = LastWave.WaveType;
         save.remainWaveSkipCount = WaveSkipCount;
         save.waveKillCount = WaveKillCount;
+        save.gimmickActive = Waves.Gimmick.IsActive;
+        save.gimmickMisses = Waves.Gimmick.Misses;
+        save.gimmickWindFromLeft = Waves.Gimmick.WindFromLeft;
 
         save.stageWaveRecord = StageWaveRecord;
         save.stageKillRecord = StageKillRecord;
@@ -409,6 +412,7 @@ public class EnemyController : MonoBehaviour
         Waves.Next = saveData.nextWaveType;
 
         Waves.Skips = saveData.remainWaveSkipCount;
+        Waves.Gimmick.Restore(saveData.gimmickActive, saveData.gimmickMisses, saveData.gimmickWindFromLeft);
         for (int i = 0; i < Wave.NumberOfWave; i++)
             waveKillCount[i] = saveData.waveKillCount[i];
         FenceUIManager.Instance.SetWaveHighlight(CurrentWave);

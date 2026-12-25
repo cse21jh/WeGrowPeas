@@ -13,7 +13,7 @@ using System.Collections.Generic;
 public sealed class GameRng
 {
     // 순서가 곧 저장 순서다. 새 난수열은 맨 뒤에만 추가한다.
-    private enum Id { Wave, Breed, Survival, Field, Curse, Item, Bug, Count }
+    private enum Id { Wave, Breed, Survival, Field, Curse, Item, Bug, Gimmick, Hazard, Count }
 
     private readonly RngStream[] streams = new RngStream[(int)Id.Count];
 
@@ -33,6 +33,16 @@ public sealed class GameRng
     public RngStream Item => streams[(int)Id.Item];
     /// <summary>벌레 종류, 등장 위치, 이동 목표.</summary>
     public RngStream Bug => streams[(int)Id.Bug];
+    /// <summary>강화 웨이브가 오는 날과 바람 방향.</summary>
+    public RngStream Gimmick => streams[(int)Id.Gimmick];
+    /// <summary>강화 웨이브가 낮 동안 고르는 대상. 번개가 떨어질 칸, 불이 붙을 식물.</summary>
+    public RngStream Hazard => streams[(int)Id.Hazard];
+
+    /// <summary>
+    /// 낮 동안 실시간으로 쓰는 난수열인가. 얼마나 쓰는지가 플레이에 달려 있어서
+    /// 게임과 시뮬레이터의 기록을 대조할 때는 뺀다.
+    /// </summary>
+    public static bool IsRealtimeStream(int index) => index == (int)Id.Bug || index == (int)Id.Hazard;
 
     public GameRng(int seed)
     {

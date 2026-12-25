@@ -233,8 +233,11 @@ public sealed class ParityScript
 
         var rngSave = new RngSave();
         GameRun.Rng.Save(rngSave);
-        rngSave.states.RemoveAt(rngSave.states.Count - 1); // 벌레는 대조하지 않는다
-        sb.AppendLine("  난수 " + string.Join(",", rngSave.states));
+        // 벌레와 강화 웨이브의 번개, 불은 낮 동안 실시간으로 뽑아 쓰므로 대조하지 않는다
+        var compared = new List<long>();
+        for (int i = 0; i < rngSave.states.Count; i++)
+            if (!GameRng.IsRealtimeStream(i)) compared.Add(rngSave.states[i]);
+        sb.AppendLine("  난수 " + string.Join(",", compared));
         Log.Append(sb);
     }
 
@@ -246,9 +249,10 @@ public sealed class ParityScript
         return string.Join(",", list);
     }
 
-    public static void AppendShared(StringBuilder sb, WaveType current, WaveType next, WaveType? second, CurseBoard curses, List<Mod> mods, ShopInventory inventory)
+    public static void AppendShared(StringBuilder sb, WaveState waves, CurseBoard curses, List<Mod> mods, ShopInventory inventory)
     {
-        sb.AppendLine($"  웨이브 {current}→{next}/{second}");
+        WaveGimmickState gimmick = waves.Gimmick;
+        sb.AppendLine($"  웨이브 {waves.Current}→{waves.Next ?? WaveType.None}/{waves.Second} 강화 {gimmick.IsActive}:{gimmick.Misses}:{gimmick.WindFromLeft}");
         sb.AppendLine($"  저주 {curses.Temporal?.Data.curseId}:{curses.RemainingTemporalDays} {curses.Seasonal?.Data.curseId}:{curses.RemainingSeasonalDays} 안개 {string.Join(",", curses.FogTiles)} 버섯 {string.Join(",", curses.MushroomTiles)}");
         sb.Append("  기간제");
         foreach (Mod mod in mods) sb.Append(' ').Append(JsonUtility.ToJson(mod));
@@ -326,5 +330,5 @@ public sealed partial class RunSimulator : IParityActor
     }
 
     void IParityActor.AppendExtra(StringBuilder sb)
-        => ParityScript.AppendShared(sb, currentWave, nextWave, waves.Second, curses, mods.Mods, scriptInventory);
+        => ParityScript.AppendShared(sb, waves, curses, mods.Mods, scriptInventory);
 }

@@ -211,8 +211,8 @@ public static class DawnSystem
 
         AddLine(sb, cur.curseLevel > 0, Loc.T("game.dawn.line.curse", ("level", cur.curseLevel)),
             cur.curseLevel != prev.curseLevel, changeColorHex);
-        AddLine(sb, cur.mutationChanceAddPercent > 0f, Loc.T("game.dawn.line.mutation", ("value", cur.mutationChanceAddPercent.ToString("0.#"))),
-            cur.mutationChanceAddPercent != prev.mutationChanceAddPercent, changeColorHex);
+        AddLine(sb, cur.waveGimmickChancePercent > 0f, Loc.T("game.dawn.line.gimmick", ("value", cur.waveGimmickChancePercent.ToString("0.#"))),
+            cur.waveGimmickChancePercent != prev.waveGimmickChancePercent, changeColorHex);
         AddLine(sb, cur.bugPriceReduction > 0 || cur.bugDelayReduction > 0f,
             Loc.T("game.dawn.line.bug", ("price", cur.bugPriceReduction), ("delay", cur.bugDelayReduction.ToString("0.#"))),
             cur.bugPriceReduction != prev.bugPriceReduction || cur.bugDelayReduction != prev.bugDelayReduction, changeColorHex);
@@ -248,7 +248,7 @@ public static class DawnSystem
         {
             if (d == null || d.stage < 1 || d.stage > stage) continue;
             c.curseLevel = Mathf.Max(c.curseLevel, d.curseLevel);
-            c.mutationChanceAddPercent += d.mutationChanceAddPercent;
+            c.waveGimmickChancePercent += d.waveGimmickChancePercent;
             c.bugPriceReduction += d.bugPriceReduction;
             c.bugDelayReduction += d.bugDelayReduction;
             c.shopPriceMultiplier *= (d.shopPriceMultiplier <= 0 ? 1f : d.shopPriceMultiplier);
@@ -265,7 +265,8 @@ public static class DawnSystem
 public struct DawnCumulative
 {
     public int curseLevel;
-    public float mutationChanceAddPercent;
+    /// <summary>강화 웨이브 등장 확률(%). 여기서 시작해 등장하지 않은 날마다 이만큼 오른다. 0이면 강화 웨이브가 없다.</summary>
+    public float waveGimmickChancePercent;
     public int bugPriceReduction;
     public float bugDelayReduction;
     public float shopPriceMultiplier;

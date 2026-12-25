@@ -210,20 +210,22 @@ public sealed class PlantState
     }
 
     /// <summary>웨이브를 버티는지 굴린다.</summary>
-    public bool CanResist(WaveType wave)
+    /// <param name="resistanceMultiplier">강화 웨이브의 대상이면 이번 판정에만 저항력에 곱하는 값. 저항력 자체는 바꾸지 않는다.</param>
+    public bool CanResist(WaveType wave, float resistanceMultiplier = 1f)
     {
         // 얼어 있어도 난수는 먼저 뽑는다. 순서를 바꾸면 같은 시드의 결과가 달라진다.
         int roll = GameRun.Rng.Survival.Range(0, 100);
         if (IsFrozen) return true; // 얼어 있으면 무조건 버틴다
 
-        if (roll < (int)(GetResistanceValue((int)wave) * 100))
+        int chance = (int)(GetResistanceValue((int)wave) * resistanceMultiplier * 100);
+        if (roll < chance)
             return true;
 
         // 특수(이중 시도): 실패하면 한 번 더 굴린다
         if (GameRun.Special.Has("double_try"))
         {
             roll = GameRun.Rng.Survival.Range(0, 100);
-            if (roll < (int)(GetResistanceValue((int)wave) * 100))
+            if (roll < chance)
                 return true;
         }
 
