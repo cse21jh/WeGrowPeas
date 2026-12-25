@@ -81,7 +81,7 @@ public class BugSpawner
     public void EndNight()
     {
         foreach (Bug bug in sleepers)
-            if (bug != null) bug.VanishAtMorning();
+            if (bug != null) bug.Leave();
         sleepers.Clear();
     }
 

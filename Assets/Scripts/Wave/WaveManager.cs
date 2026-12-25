@@ -383,15 +383,29 @@ public class WaveManager : MonoBehaviour
         float lightningInterval = Random.Range(0f, maxLightningInterval);
         yield return new WaitForSeconds(lightningInterval);
 
-        lightningEffect.SetActive(true);
         lightningIndex++;
-        yield return new WaitForSeconds(lightningDuration);
-        lightningEffect.SetActive(false);
+        yield return LightningFlash(lightningDuration);
 
         if (lightningIndex < lightningCount)
         {
             StartCoroutine(Lightning());
         }
+    }
+
+    // 낮에 떨어지는 번개는 밭이 가려지지 않게 짧게 번쩍인다
+    private const float DayLightningFlashSeconds = 0.1f;
+
+    /// <summary>화면이 번개로 한 번 짧게 번쩍인다. 강화 폭우의 낮 번개가 쓴다.</summary>
+    public void FlashLightning()
+    {
+        if (lightningEffect != null) StartCoroutine(LightningFlash(DayLightningFlashSeconds));
+    }
+
+    private IEnumerator LightningFlash(float seconds)
+    {
+        lightningEffect.SetActive(true);
+        yield return new WaitForSeconds(seconds);
+        lightningEffect.SetActive(false);
     }
 
     public void SkipWaveEffect()

@@ -15,6 +15,12 @@ public sealed class WaveGimmickDirector
     /// <summary>강화 웨이브의 낮이 진행 중인가. 예고와 경고는 이 동안에만 나온다.</summary>
     public bool IsRunning => running;
 
+    /// <summary>
+    /// 낮 동안 실시간으로 벌어지는 기믹(번개, 불, 큰 벌레)을 쓸지. 끄면 예고와 경고만 나온다.
+    /// 시뮬레이터에는 이 기믹들이 없어서 대조 테스트가 끈다.
+    /// </summary>
+    public bool RealtimeHazards { get; set; } = true;
+
     public WaveGimmickDirector(Grid grid) => this.grid = grid;
 
     /// <summary>하루를 시작한다. 오늘이 강화 웨이브면 기믹을 시작하고 타이머 말풍선으로 예고한다.</summary>
@@ -51,7 +57,7 @@ public sealed class WaveGimmickDirector
         grid.Enemy.PinWaveText(false);
     }
 
-    private static WaveGimmickAct Create(WaveState waves)
+    private WaveGimmickAct Create(WaveState waves)
     {
         switch (waves.Current)
         {
@@ -60,6 +66,15 @@ public sealed class WaveGimmickDirector
             case WaveType.Drought:
             case WaveType.Cold:
                 return new WeakenWarningAct(waves);
+
+            case WaveType.Pest:
+                return RealtimeHazards ? new PestAct() : null;
+
+            case WaveType.HeavyRain:
+                return RealtimeHazards ? new LightningAct() : null;
+
+            case WaveType.Heat:
+                return RealtimeHazards ? new FireAct() : null;
 
             default:
                 return null;

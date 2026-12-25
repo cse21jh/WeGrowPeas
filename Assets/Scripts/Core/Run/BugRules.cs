@@ -138,6 +138,8 @@ public enum BugMove
     Straight,
     /// <summary>화면 안을 떠돈다.</summary>
     Wander,
+    /// <summary>그때그때 가장 가까운 식물을 쫓는다. (강화 해충의 큰 벌레)</summary>
+    ChaseNearest,
 }
 
 /// <summary>벌레가 보는 밭.</summary>
@@ -196,11 +198,11 @@ public sealed class BugMotion
     }
 
     /// <summary>식물에 닿았다. 먹는 동안 멈춘다.</summary>
-    public void Eat()
+    public void Eat(float seconds = BugRules.EatingSeconds)
     {
         if (eating) return;
         eating = true;
-        eatLeft = BugRules.EatingSeconds;
+        eatLeft = seconds;
     }
 
     /// <summary>네펜데스의 페로몬에 이끌린다.</summary>
@@ -236,6 +238,11 @@ public sealed class BugMotion
                 if (canMove) MoveToward(plant, Speed * deltaTime);
                 return true;
 
+            case BugMove.ChaseNearest:
+                if (!TryFindNearest(targets, out Vector2 nearest)) return false;
+                if (canMove) MoveToward(nearest, Speed * deltaTime);
+                return true;
+
             case BugMove.Straight:
                 if (Vector2.Distance(Position, to) <= ArriveDistance) return false;
                 if (canMove) MoveToward(to, Speed * deltaTime);
@@ -260,6 +267,23 @@ public sealed class BugMotion
             return true;
         }
         return false;
+    }
+
+    // 네펜데스가 아닌 식물 가운데 지금 자리에서 가장 가까운 것
+    private bool TryFindNearest(IBugTargets targets, out Vector2 nearest)
+    {
+        nearest = default;
+        float best = float.MaxValue;
+        for (int cell = 0; cell < targets.CellCount; cell++)
+        {
+            if (!targets.TryGetPlant(cell, out Vector2 plant, out bool isNepenthes) || isNepenthes) continue;
+
+            float distance = (plant - Position).sqrMagnitude;
+            if (distance >= best) continue;
+            best = distance;
+            nearest = plant;
+        }
+        return best < float.MaxValue;
     }
 
     private void Wander(float deltaTime)

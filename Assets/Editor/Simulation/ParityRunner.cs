@@ -154,6 +154,8 @@ public static class ParityRunner
         typeof(MessengerApp).GetField("mandatoryMessagePopup", Hidden).SetValue(game.phoneManager.messengerApp, null);
         // 벌레가 나오지 않게 한다
         game.grid.Bugs.Load(new GridSave { bugSpawnTimeInterval = 1e9f });
+        // 강화 웨이브의 번개, 불, 큰 벌레도 실시간이라 시뮬레이터에 없다
+        game.grid.Gimmicks.RealtimeHazards = false;
     }
 
     private static void Update()

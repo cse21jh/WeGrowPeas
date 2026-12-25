@@ -38,6 +38,12 @@ public abstract class MovablePlant : Plant
 
     public override bool IsMovable => isReallyMovable;
 
+    /// <summary>땅에서 뽑혀 손에 들려 있는가. 내려놓기 전까지 밭에서는 원래 칸에 있는 것으로 친다.</summary>
+    public bool IsLifted => grab == Grab.Dragging;
+
+    /// <summary>지금까지 눌린 횟수. 옮길 수 없는 식물도 센다. (강화 더위의 불 끄기)</summary>
+    public int PressCount { get; private set; }
+
     public override void Init(int gridIndex, Grid grid)
     {
         base.Init(gridIndex, grid);
@@ -60,6 +66,7 @@ public abstract class MovablePlant : Plant
     {
         if (!isActiveAndEnabled || grab == Grab.Pulling || grab == Grab.Dragging) return;
         if (InteractionBlocked || PressBlocked) return;
+        PressCount++;
         if (grab == Grab.Settling) pickup.ResetPose();
         // Rooted plants can still be selected as parents.
         grab = Grab.SelectOnly;

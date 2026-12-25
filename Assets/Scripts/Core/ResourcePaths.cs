@@ -17,6 +17,12 @@ public static class ResourcePaths
     // 강화 웨이브의 임시 표시. 아트가 준비되면 같은 경로의 프리팹만 바꾸면 된다.
     /// <summary>기믹의 대상이 되는 식물이나 칸 위의 경고.</summary>
     public const string WaveGimmickWarningPrefab = "Prefabs/WaveGimmick/Warning";
+    /// <summary>번개가 떨어지는 순간의 이펙트. 칸의 자리에 만들어지고 스스로 사라져야 한다.</summary>
+    public const string WaveGimmickLightningPrefab = "Prefabs/WaveGimmick/LightningStrike";
+    /// <summary>식물에 붙은 불. 식물의 자리를 따라다니고, 불이 꺼지면 코드가 없앤다.</summary>
+    public const string WaveGimmickFirePrefab = "Prefabs/WaveGimmick/Fire";
+    /// <summary>강화 해충의 큰 벌레. <see cref="GiantBug"/>가 붙어 있어야 한다.</summary>
+    public const string WaveGimmickGiantBugPrefab = "Prefabs/WaveGimmick/GiantBug";
     public const string AchievementListPopupPrefab = "Prefabs/UI/AchievementListPopup";
     public const string AchievementToastPrefab = "Prefabs/UI/AchievementToast";
     public const string PeaFaceSheet = "peaFace_1-sheet";

@@ -7,6 +7,16 @@ public abstract class WaveGimmickAct
     protected Grid Grid { get; private set; }
     protected static WaveGimmickConfig Config => WaveGimmickRules.Config;
 
+    /// <summary>
+    /// 기믹이 식물을 죽인다. 웨이브에 죽는 것과 같게 다뤄서 페트병과 냉동이 막아 준다. 막혔으면 false.
+    /// </summary>
+    protected bool Kill(Plant plant)
+    {
+        if (!plant.Die()) return false;
+        Grid.Scouter.UpdateGoldScouterImageInGrid(); // 웨이브 판정과 달리 낮에 한 포기씩 죽으므로 바로 갱신한다
+        return true;
+    }
+
     public void Begin(Grid grid)
     {
         Grid = grid;

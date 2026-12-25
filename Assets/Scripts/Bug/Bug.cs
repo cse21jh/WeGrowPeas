@@ -13,6 +13,8 @@ public class Bug : MonoBehaviour, IBug
     protected virtual BugMove Move => BugMove.Chase;
     /// <summary>식물에 닿으면 멈춰서 먹는가.</summary>
     protected virtual bool StopsToEat => true;
+    /// <summary>식물 하나를 먹느라 멈춰 있는 시간(초).</summary>
+    protected virtual float EatingSeconds => BugRules.EatingSeconds;
     protected BugMotion Motion { get; private set; }
     protected IBugTargets Targets => grid;
 
@@ -248,7 +250,7 @@ public class Bug : MonoBehaviour, IBug
     void IBug.AddPestResistance(float value) => grid.Upgrades.AddAdditionalPestResistance(value);
     bool IBug.EatPlant(PlantState plant) => touched.Die(DeathCause.Bug, this);
     void IBug.OnPlantEaten() => GameEvents.RaisePeaDiedByBug();
-    void IBug.StartEating() => Motion.Eat();
+    void IBug.StartEating() => Motion.Eat(EatingSeconds);
     void IBug.Die() => StartCoroutine(KillBug());
 
     void IBug.OnKilled()
@@ -290,8 +292,11 @@ public class Bug : MonoBehaviour, IBug
         }
     }
 
-    /// <summary>아침이 되어 잠든 벌레가 사라진다. 잡힌 것이 아니므로 보상도 처치 기록도 없다.</summary>
-    public void VanishAtMorning()
+    /// <summary>
+    /// 잡히지 않은 채로 사라진다. 보상도 처치 기록도 없다.
+    /// (아침이 된 잠든 벌레, 낮이 끝난 강화 해충의 큰 벌레)
+    /// </summary>
+    public void Leave()
     {
         if (isDie) return;
         isDie = true;
