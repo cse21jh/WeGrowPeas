@@ -23,7 +23,9 @@ public sealed class WaveGimmickDirector
 
     public WaveGimmickDirector(Grid grid) => this.grid = grid;
 
-    /// <summary>하루를 시작한다. 오늘이 강화 웨이브면 기믹을 시작하고 타이머 말풍선으로 예고한다.</summary>
+    /// <summary>
+    /// 하루를 시작한다. 오늘이 강화 웨이브면 기믹을 시작하고, 타이머 말풍선과 잔잔한 웨이브 이펙트로 알린다.
+    /// </summary>
     public void BeginDay()
     {
         Stop(false, 0f);
@@ -35,6 +37,8 @@ public sealed class WaveGimmickDirector
         act = Create(waves);
         act?.Begin(grid);
         grid.Enemy.PinWaveText(true);
+        // 저주(기상이변)로 웨이브 유형을 가린 판에서는 이펙트로도 알려 주지 않는다
+        if (!GameRun.Curse.WaveBlind) GameManager.Instance.waveManager.StartAmbient(waves.Current, waves.Gimmick.WindFromLeft);
     }
 
     /// <param name="remainingSeconds">낮이 끝날 때까지 남은 시간.</param>
@@ -55,6 +59,7 @@ public sealed class WaveGimmickDirector
         act?.End(daySkipped, remainingSeconds);
         act = null;
         grid.Enemy.PinWaveText(false);
+        GameManager.Instance.waveManager.StopAmbient();
     }
 
     private WaveGimmickAct Create(WaveState waves)

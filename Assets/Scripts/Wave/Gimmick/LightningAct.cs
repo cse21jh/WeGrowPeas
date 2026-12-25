@@ -5,6 +5,7 @@ using UnityEngine;
 /// 폭우: 낮 동안 일정 간격으로 무작위 칸에 번개가 떨어진다.
 /// 먼저 그 칸에 경고가 뜨고, 경고 시간이 지나면 번개가 떨어져 그 칸의 완두나 땅콩이 죽는다.
 /// 경고가 떠 있는 동안 식물을 다른 칸으로 옮기거나 들고 있으면 피한다.
+/// 떨어지기 직전에는 화면이 잠깐 어두워지고, 떨어지는 순간 번쩍인 뒤 서서히 밝아진다.
 /// </summary>
 public sealed class LightningAct : WaveGimmickAct
 {
@@ -15,16 +16,24 @@ public sealed class LightningAct : WaveGimmickAct
 
     private float timer;              // 지금 단계(대기 또는 경고)가 끝날 때까지
     private int warnedCell = NoCell;  // 경고가 떠 있는 칸
+    private LightningDarknessVisual darkness; // 번개 앞뒤로 화면을 덮는 어둠. 프리팹이 없으면 쓰지 않는다
 
     // 번개와 번개 사이에서 경고가 떠 있지 않은 시간
     private static float IdleSeconds => Mathf.Max(0.5f, Config.lightningIntervalSeconds - Config.lightningWarningSeconds);
 
-    protected override void OnBegin() => timer = IdleSeconds;
+    protected override void OnBegin()
+    {
+        timer = IdleSeconds;
+
+        LightningDarknessVisual prefab = Resources.Load<LightningDarknessVisual>(ResourcePaths.WaveGimmickLightningDarknessPrefab);
+        if (prefab != null) darkness = Object.Instantiate(prefab);
+    }
 
     public override void Tick(float deltaTime, float remainingSeconds)
     {
         timer -= deltaTime;
         if (timer <= 0f) Advance(remainingSeconds);
+        else if (warnedCell != NoCell && darkness != null) darkness.Approach(timer);
     }
 
     public override void End(bool daySkipped, float remainingSeconds)
@@ -32,6 +41,7 @@ public sealed class LightningAct : WaveGimmickAct
         // 낮을 스킵하면 남은 시간 동안 떨어졌을 번개가 한꺼번에 떨어진다
         StrikeAllWithin(daySkipped ? remainingSeconds : 0f);
         warning.Clear();
+        if (darkness != null) Object.Destroy(darkness.gameObject);
     }
 
     // 대기가 끝났으면 경고를 띄우고, 경고가 끝났으면 번개를 떨어뜨린다
@@ -44,6 +54,7 @@ public sealed class LightningAct : WaveGimmickAct
         }
 
         ShowStrike(warnedCell);
+        if (darkness != null) darkness.Strike();
         GameManager.Instance.waveManager.FlashLightning();
         Land();
     }

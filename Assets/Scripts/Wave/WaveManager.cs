@@ -5,7 +5,8 @@ using Cinemachine;
 using DG.Tweening;
 using System.Runtime.InteropServices;
 
-public class WaveManager : MonoBehaviour
+// 강화 웨이브 날 낮의 잔잔한 이펙트는 WaveManager.Ambient.cs에 있다
+public partial class WaveManager : MonoBehaviour
 {
     [SerializeField] LightColorController lcController;
     private float waveDuration = 1f;

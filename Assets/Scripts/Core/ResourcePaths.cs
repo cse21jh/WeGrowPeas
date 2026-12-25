@@ -19,10 +19,14 @@ public static class ResourcePaths
     public const string WaveGimmickWarningPrefab = "Prefabs/WaveGimmick/Warning";
     /// <summary>번개가 떨어지는 순간의 이펙트. 칸의 자리에 만들어지고 스스로 사라져야 한다.</summary>
     public const string WaveGimmickLightningPrefab = "Prefabs/WaveGimmick/LightningStrike";
+    /// <summary>번개가 떨어지기 앞뒤로 화면을 잠깐 어둡게 덮는 막. <see cref="LightningDarknessVisual"/>이 붙어 있어야 한다.</summary>
+    public const string WaveGimmickLightningDarknessPrefab = "Prefabs/WaveGimmick/LightningDarkness";
     /// <summary>식물에 붙은 불. 식물의 자리를 따라다니고, 불이 꺼지면 코드가 없앤다.</summary>
     public const string WaveGimmickFirePrefab = "Prefabs/WaveGimmick/Fire";
     /// <summary>강화 해충의 큰 벌레. <see cref="GiantBug"/>가 붙어 있어야 한다.</summary>
     public const string WaveGimmickGiantBugPrefab = "Prefabs/WaveGimmick/GiantBug";
+    /// <summary>강화 홍수 날 낮에 잠기는 가로줄부터 화면 아래쪽을 덮는 얕은 물. <see cref="FloodWaterVisual"/>이 붙어 있어야 한다.</summary>
+    public const string WaveGimmickFloodWaterPrefab = "Prefabs/WaveGimmick/FloodWater";
     public const string AchievementListPopupPrefab = "Prefabs/UI/AchievementListPopup";
     public const string AchievementToastPrefab = "Prefabs/UI/AchievementToast";
     public const string PeaFaceSheet = "peaFace_1-sheet";
