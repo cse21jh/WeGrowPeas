@@ -8,7 +8,10 @@ using System;
 public static class TasteRules
 {
     public const int Min = 0;
+    /// <summary>기본 최대 맛. 아이템으로 늘어난 최대치는 <see cref="MaxTaste"/>로 묻는다.</summary>
     public const int Max = 6;
+    /// <summary>상점 모종의 최대 맛.</summary>
+    public const int SeedlingMax = 3;
 
     // 유전될 때 부모 평균에 더해지는 변동의 범위
     public const int MinOffset = -2;
@@ -18,22 +21,37 @@ public static class TasteRules
     /// <summary>변동값 하나의 기본 추첨 가중치. 아이템은 <see cref="GridModifiers.AddTasteOffsetWeight"/>로 여기에 더한다.</summary>
     public const float BaseOffsetWeight = 1f;
 
-    public static int Clamp(int taste) => Math.Max(Min, Math.Min(Max, taste));
+    /// <summary>아이템까지 더한 최대 맛.</summary>
+    public static int MaxTaste(GridModifiers modifiers) => Max + modifiers.TasteMaxBonus;
 
     /// <summary>부모 없이 생긴 식물의 맛.</summary>
     public static int RollRandom(RngStream rng) => rng.Range(Min, Max + 1);
 
+    /// <summary>상점에서 산 모종의 맛.</summary>
+    public static int RollSeedling(RngStream rng) => rng.Range(Min, SeedlingMax + 1);
+
+    /// <summary>맛에 맞는 기본 판매가. 표보다 높은 맛은 표 마지막 칸의 오름폭을 이어 간다.</summary>
+    public static int BasePrice(int[] table, int taste)
+    {
+        if (taste < 0 || table.Length == 0) return 0;
+        int last = table.Length - 1;
+        if (taste <= last) return table[taste];
+        int step = last > 0 ? table[last] - table[last - 1] : 0;
+        return table[last] + step * (taste - last);
+    }
+
     /// <summary>
     /// 부모 평균에 변동을 더한 자식의 맛. 평균이 .5로 끝나면 절반 확률로 올리거나 내린다.
-    /// 자가번식은 부모 하나를 양쪽에 넣는다.
+    /// 자가번식은 부모 하나를 양쪽에 넣는다. 변종이면 아이템(미각 변이)만큼 더 오르고, 이때는 최대치를 넘을 수 있다.
     /// </summary>
-    public static int Inherit(int parentA, int parentB, GridModifiers modifiers, RngStream rng)
+    public static int Inherit(int parentA, int parentB, GridModifiers modifiers, MutationKind mutation, RngStream rng)
     {
         int sum = parentA + parentB;
         int average = sum / 2;
         if (sum % 2 != 0) average += rng.Range(0, 2);
 
-        return Clamp(average + RollOffset(modifiers, rng));
+        int taste = Math.Max(Min, Math.Min(MaxTaste(modifiers), average + RollOffset(modifiers, rng)));
+        return mutation == MutationKind.None ? taste : taste + modifiers.MutationTasteBonus;
     }
 
     // 가중치에 비례해 변동값 하나를 뽑는다

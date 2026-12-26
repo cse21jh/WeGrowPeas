@@ -58,7 +58,7 @@ public sealed class PlantState
     public bool IsSeized { get; set; }
     public bool IsFrozen { get; private set; }
     public int FrozenPrice { get; private set; }
-    // 맛을 부모에게 물려받았는가. 심길 때 무작위로 다시 정하지 않는다.
+    // 맛이 심기 전에 정해졌는가(부모에게 물려받음, 상점 모종). 심길 때 무작위로 다시 정하지 않는다.
     private bool hasInheritedTaste;
     /// <summary>저주(꽃가루 실종): 교배 가능 여부.</summary>
     public bool Breedable { get; set; } = true;
@@ -98,7 +98,7 @@ public sealed class PlantState
         GridIndex = gridIndex;
     }
 
-    /// <summary>밭에 심길 때. 칸을 정하고 맛을 굴린다. 불러오기에서도 거치며, 그때는 저장된 맛이 뒤에 덮어쓴다.</summary>
+    /// <summary>밭에 심길 때. 칸을 정하고 맛을 정한다(물려받은 맛이 있으면 그 값, 없으면 무작위). 불러오기에서도 거치며, 그때는 저장된 맛이 뒤에 덮어쓴다.</summary>
     public void OnPlanted(FieldState field, int gridIndex)
     {
         Attach(field, gridIndex);
@@ -487,8 +487,7 @@ public sealed class PlantState
         }
     }
 
-    private int BasePriceByTaste(int[] table)
-        => (Taste >= 0 && Taste < table.Length) ? table[Taste] : 0;
+    private int BasePriceByTaste(int[] table) => TasteRules.BasePrice(table, Taste);
 
     private int CalculateSellingPrice(int basePrice, float multiplier)
     {
@@ -530,10 +529,11 @@ public sealed class PlantState
 
     /// <summary>
     /// 부모에게 물려받은 맛을 심기 전에 정해 둔다. 정해 두지 않은 식물은 심길 때 무작위로 정해진다.
+    /// 최대치는 아이템에 따라 달라 여기서 자르지 않는다 (<see cref="TasteRules.Inherit"/>가 자른다).
     /// </summary>
     public void InheritTaste(int value)
     {
-        Taste = TasteRules.Clamp(value);
+        Taste = value;
         hasInheritedTaste = true;
     }
 

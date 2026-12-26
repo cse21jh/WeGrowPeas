@@ -87,8 +87,8 @@ public class ItemController : MonoBehaviour
 
         // 더 이상 살 수 없으면 비활성화. 상세 패널의 구매 버튼과 같은 규칙을 쓴다.
         bool soldOut = item.GetDisplayPrice() == int.MaxValue;   // 구매 한도 소진 → 가격표를 뗀 상태
-        bool boughtThisShop = owner != null && owner.WasBoughtThisShop(item);
-        buyButton.interactable = !soldOut && !boughtThisShop;
+        bool locked = owner != null && owner.IsLocked(item);
+        buyButton.interactable = !soldOut && !locked;
 
         buyButton.onClick.RemoveAllListeners();
         buyButton.onClick.AddListener(() =>

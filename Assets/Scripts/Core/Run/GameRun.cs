@@ -18,7 +18,7 @@ public sealed class GameRun
     public GameRng Random { get; private set; }
 
     /// <summary>이번 판의 상점.</summary>
-    public ShopState Shop { get; } = new ShopState();
+    public ShopState Shop { get; } = new ShopState { Rules = new ShopRules() };
 
     /// <summary>지금 걸린 저주의 수치. <c>GameRun.Curse.DoubleWave</c>처럼 쓴다.</summary>
     public static CurseState Curse => Current.CurseEffects;

@@ -23,6 +23,9 @@ public class ShopController
 
     public const int RerollPrice = 500;
 
+    /// <summary>지금 유료 리롤 가격. 상점 규칙이 켜져 있으면 일차와 오늘 리롤 횟수에 따라 오른다.</summary>
+    public static int CurrentRerollPrice => GameRun.Current.Shop.GetRerollPrice(RerollPrice);
+
     public ShopController(Action<string> showError = null)
     {
         this.showError = showError ?? DefaultShowError;
@@ -34,6 +37,19 @@ public class ShopController
     /// <summary>이번 상점(세션)에서 이미 구매한 아이템인가. (비스택 1회 제한 표시용)</summary>
     // Buy()의 1회 제한 조건과 같아야 한다. OnePerShopIfNotStackable이 꺼진 아이템(땅문서 등)은 여러 번 살 수 있다.
     public bool WasBoughtThisShop(ItemData data) => GameRun.Current.Shop.WasBoughtThisShop(data);
+
+    /// <summary>지금 살 수 없어 구매 버튼을 잠글 아이템인가. 이번 상점 1회 제한이나 상점 규칙(구매권 없음, 판당 1회).</summary>
+    public bool IsLocked(ItemData data)
+        => GameRun.Current.Shop.WasBoughtThisShop(data) || GameRun.Current.Shop.IsBlockedByRules(data);
+
+    /// <summary>로테이션 배지 문구. 상점 규칙이 켜져 있으면 남은 구매권을 붙인다.</summary>
+    public static string GetRotationBadgeText()
+    {
+        ShopState state = GameRun.Current.Shop;
+        return state.Rules != null
+            ? Loc.T("shop.badge.rotation_ticket", ("count", state.Tickets))
+            : Loc.T("shop.badge.rotation");
+    }
 
     // ── 인벤토리 ──────────────────────────────────────────────────────────────
     // 이번 상점 방문의 목록을 캐시한다. 탭 전환/구매 갱신마다 GenerateInventory를 다시 부르면
@@ -77,6 +93,16 @@ public class ShopController
         if (GameManager.Instance?.Tutorial?.CanUseShop == false) return;
         InitializeIfNeeded();
         if (data == null) return;
+
+        // 상점 규칙: 구매권이 없거나 이번 판에 이미 산 로테이션 아이템
+        ShopState state = GameRun.Current.Shop;
+        if (state.IsBlockedByRules(data))
+        {
+            showError(state.Tickets <= 0
+                ? Loc.T("shop.error.no_ticket", ("day", state.NextTicketDay))
+                : Loc.T("shop.error.cannot_buy"));
+            return;
+        }
 
         // 상점 세션 1회 제한, 하루 구매 한도
         if (!GameRun.Current.Shop.CanBuyToday(data, ctx))
@@ -193,7 +219,7 @@ public class ShopController
     {
         InitializeIfNeeded();
         int free = shopManager != null ? shopManager.DailyRerollCount : 0;
-        return free > 0 ? Loc.T("shop.reroll.free", ("count", free)) : $"{RerollPrice} G";
+        return free > 0 ? Loc.T("shop.reroll.free", ("count", free)) : $"{CurrentRerollPrice} G";
     }
 
     /// <summary>사용자가 리롤 요청. 성공 시 true(호출 측에서 목록 다시 그림).</summary>
@@ -212,9 +238,10 @@ public class ShopController
             return true;
         }
 
-        if (economy != null && economy.HasGold(RerollPrice))
+        int price = CurrentRerollPrice;
+        if (economy != null && economy.HasGold(price))
         {
-            economy.SpendGold(RerollPrice, GoldFeedbackReason.ShopReroll);
+            economy.SpendGold(price, GoldFeedbackReason.ShopReroll);
             SoundManager.Instance?.PlayEffect(SoundIds.Button);
             GameRun.Current.Shop.Reroll();
             InvalidateInventory();

@@ -10,6 +10,10 @@ public sealed partial class RunSimulator : IShopWorld
     private static ItemData[] rotationItems;
 
     private readonly ShopContext shopContext;
+
+    // 하루 동안 상점에 쓴 골드와 산 로테이션 아이템 수. 하루가 끝날 때 결과에 옮긴다.
+    private int rotationSpentToday, fixedSpentToday, rerollSpentToday, rotationBoughtToday;
+    private int rotationBoughtTonight;
     private int bonusBreedAttempts;
     private int waveSkips => waves.Skips;
 
@@ -88,6 +92,7 @@ public sealed partial class RunSimulator : IShopWorld
                 bool seedling = item is PeaItemData;
                 if (seedling ? !config.buySeedlings : !config.buyItems) continue;
                 if (shopContext.Shop.WasBoughtThisShop(item) || item.GetDisplayPrice() > (seedling ? budget : budget - reserve)) continue;
+                if (shopContext.Shop.IsBlockedByRules(item)) continue;
                 if (!item.CanPurchase(shopContext, out _)) continue;
                 yield return item;
             }
@@ -119,10 +124,33 @@ public sealed partial class RunSimulator : IShopWorld
 
     void IShopWorld.OnPurchased(ItemData item)
     {
+        int price = item.GetDisplayPrice(); // 효과가 나기 전이라 낸 값과 같다
+        if (shopContext.Shop.IsRotation(item))
+        {
+            rotationSpentToday += price;
+            rotationBoughtToday++;
+            rotationBoughtTonight++;
+            result.RotationBoughtByRarity[RarityIndex(item.Rarity)]++;
+        }
+        else fixedSpentToday += price;
+
         events.RaiseShopBought(item);
         if (!result.FirstBought.ContainsKey(item.PurchaseKey)) result.FirstBought[item.PurchaseKey] = stage;
         result.Purchases++;
         result.Mix(StableHash(item.PurchaseKey));
+    }
+
+    private static int RarityIndex(ItemRarity rarity)
+        => rarity == ItemRarity.Common ? 0 : rarity == ItemRarity.Rare ? 1 : rarity == ItemRarity.Special ? 2 : 3;
+
+    private void RecordShopDay()
+    {
+        result.RotationSpentByDay.Add(rotationSpentToday);
+        result.FixedSpentByDay.Add(fixedSpentToday);
+        result.RerollSpentByDay.Add(rerollSpentToday);
+        result.RotationBoughtByDay.Add(rotationBoughtToday);
+        result.TicketsByDay.Add(shopContext.Shop.Tickets);
+        rotationSpentToday = fixedSpentToday = rerollSpentToday = rotationBoughtToday = 0;
     }
 
     private static int StableHash(string s)
@@ -176,11 +204,36 @@ public sealed partial class RunSimulator : IShopWorld
         foreach (ItemData item in Buyable(inventory))
         {
             Choice choice = Evaluate(item);
-            if (choice.item == null || choice.score < Bot.buyThreshold) continue;
+            if (choice.item == null) continue;
+            // 넘칠 구매권은 점수가 낮아도 쓴다. 사람도 버리느니 무엇이든 산다.
+            bool spare = shopContext.Shop.NeedsTicket(item) && CanSpendExtraTicket();
+            if (!spare && (choice.score < Bot.buyThreshold || !WorthTicket(item, choice.score))) continue;
             choice.score *= (float)System.Math.Pow(1000.0 / item.GetDisplayPrice(), Bot.priceExponent);
             if (choice.score > best.score) best = choice;
         }
         return best;
+    }
+
+    // 구매권은 아껴 쓴다. 밤마다 한 장까지 쓰고, 구간 첫날에는 아주 좋은 것만, 마지막 날로 갈수록 기준을 낮춘다.
+    // 구간 마지막 날에는 다음 구간에 받으면 넘칠 구매권도 쓴다.
+    private bool WorthTicket(ItemData item, float score)
+    {
+        ShopState shop = shopContext.Shop;
+        if (!shop.NeedsTicket(item)) return true;
+        if (CanSpendExtraTicket()) return true;
+        if (rotationBoughtTonight > 0) return false;
+
+        ShopRules rules = shop.Rules;
+        float progress = (stage - 1) % rules.blockDays / (float)Mathf.Max(1, rules.blockDays - 1);
+        float pickiness = 1f + (Bot.ticketPickiness - 1f) * (1f - progress);
+        return score >= Bot.buyThreshold * pickiness;
+    }
+
+    private bool CanSpendExtraTicket()
+    {
+        ShopState shop = shopContext.Shop;
+        ShopRules rules = shop.Rules;
+        return rules != null && rules.IsBlockEnd(stage) && shop.Tickets > rules.maxTickets - rules.ticketsPerBlock;
     }
 
     private Choice Evaluate(ItemData item)
@@ -423,7 +476,7 @@ public sealed partial class RunSimulator : IShopWorld
     bool IShopWorld.IsNight => true; // 봇은 밤에만 산다
 
     float IShopWorld.RollResistance(TraitType trait, int genetics) => Roll(trait, genetics);
-    void IShopWorld.PlantSeedling(List<GeneticTrait> traits) => Plant(traits, -1);
+    void IShopWorld.PlantSeedling(List<GeneticTrait> traits, int? taste) => Plant(traits, -1, taste);
     void IShopWorld.PlantFixed(PlantKind kind, int cell) => field.AddPlant(new PlantState(kind), cell);
 
     void IShopWorld.ExpandField() => field.Board.MaxCol++;

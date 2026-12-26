@@ -40,6 +40,18 @@ public class SimulatorWindow : EditorWindow
         config.curses = EditorGUILayout.Toggle("저주 (새벽 단계에 따라)", config.curses);
         config.requests = EditorGUILayout.Toggle("의뢰", config.requests);
         config.specialItems = EditorGUILayout.Toggle("특수 아이템", config.specialItems);
+        config.shopRules = EditorGUILayout.Toggle("새 상점 규칙 (구매권·판당 1회)", config.shopRules);
+        if (config.shopRules)
+        {
+            config.rules ??= new ShopRules();
+            config.rules.ticketsPerBlock = EditorGUILayout.IntField("  5일마다 구매권", config.rules.ticketsPerBlock);
+            config.rules.maxTickets = EditorGUILayout.IntField("  구매권 최대", config.rules.maxTickets);
+            config.rules.commonPrice = EditorGUILayout.IntField("  일반 기본가", config.rules.commonPrice);
+            config.rules.rarePrice = EditorGUILayout.IntField("  희귀 기본가", config.rules.rarePrice);
+            config.rules.specialPrice = EditorGUILayout.IntField("  특수 기본가", config.rules.specialPrice);
+            config.rules.legendaryPrice = EditorGUILayout.IntField("  전설 기본가", config.rules.legendaryPrice);
+            config.rules.priceExponent = EditorGUILayout.FloatField("  가격 지수 (세금^지수)", config.rules.priceExponent);
+        }
 
         EditorGUILayout.HelpBox("특성과 교배 시간 제한은 아직 없습니다. 벌레는 정해진 시간 뒤에 잡는 것으로 칩니다. "
             + "절대 수치보다 값을 바꾸기 전후의 비교로 읽어 주세요. 밸런스를 크게 바꿨으면 봇도 다시 튜닝해야 공정합니다.", MessageType.Info);
@@ -122,6 +134,7 @@ public class SimulatorWindow : EditorWindow
         sb.AppendLine("웨이브 | 한 번에 못 버틴 식물 평균 | 전멸시킨 판");
         for (int i = 0; i < hits.Length; i++)
             if (faced[i] > 0) sb.AppendLine($"{(WaveType)i} | {(double)hits[i] / faced[i]:F2} | {wipes[i]}");
+        AppendBlocks(sb, config, results);
         AppendSpecialItems(sb, results);
         AppendItems(sb, results);
         return sb.ToString();
@@ -191,6 +204,167 @@ public class SimulatorWindow : EditorWindow
         rows.Sort((a, b) => b.diff.CompareTo(a.diff));
         sb.AppendLine().AppendLine("아이템 | 산 판 | 산 뒤 더 버틴 날(같은 날 생존 판 평균 대비)");
         foreach (var row in rows) sb.AppendLine($"{row.name} | {row.count} | {row.diff:+0.0;-0.0;0.0}");
+    }
+
+    // 5일 구간마다 번 골드와 상점 지출. "가격/수입"은 상점 규칙의 일반 가격을 그 구간에 번 골드에 견준다(목표 25~35%).
+    private static void AppendBlocks(StringBuilder sb, SimConfig config, List<SimRunResult> results)
+    {
+        ShopRules rules = config.rules ?? new ShopRules();
+        int blocks = config.days / rules.blockDays;
+        if (blocks == 0 || results.Count == 0) return;
+
+        sb.AppendLine().AppendLine("구간 | 판 | 번 골드 | 세금 | 고정 물품 지출 | 리롤 지출 | 남는 돈 | 로테이션 지출 | 로테이션 구매 | 남은 구매권 | 일반 가격 | 가격/수입 | 가격/남는 돈");
+        var points = new List<BlockPoint>();
+        for (int b = 0; b < blocks; b++)
+        {
+            int from = b * rules.blockDays, to = from + rules.blockDays;
+            double earned = 0, rotation = 0, fixedSpent = 0, reroll = 0, bought = 0, tickets = 0;
+            int n = 0;
+            foreach (var r in results)
+            {
+                if (r.EarnedByDay.Count < to) continue; // 구간 끝까지 산 판만
+                n++;
+                for (int d = from; d < to; d++)
+                {
+                    earned += r.EarnedByDay[d];
+                    rotation += r.RotationSpentByDay[d];
+                    fixedSpent += r.FixedSpentByDay[d];
+                    reroll += r.RerollSpentByDay[d];
+                    bought += r.RotationBoughtByDay[d];
+                }
+                tickets += r.TicketsByDay[to - 1];
+            }
+            int price = rules.RotationPrice(ItemRarity.Common, to);
+            if (n == 0)
+            {
+                sb.AppendLine($"{from + 1}-{to} | 0 | - | - | - | - | - | - | - | - | {price} | - | -");
+                continue;
+            }
+            earned /= n;
+            double tax = PaidTax(to);
+            // 남는 돈: 번 골드에서 실제로 낸 세금과 고정 물품·리롤 지출을 뺀 것. 로테이션 아이템에 쓸 수 있는 돈이다.
+            double spare = earned - tax - fixedSpent / n - reroll / n;
+            points.Add(new BlockPoint(b, TaxLevel(to), earned, spare));
+            string ratio = earned > 0 ? $"{price / earned * 100:F0}%" : "-";
+            string spareRatio = spare > 0 ? $"{price / spare * 100:F0}%" : "-";
+            sb.AppendLine($"{from + 1}-{to} | {n} | {earned:F0} | {tax:F0} | {fixedSpent / n:F0} | {reroll / n:F0} | {spare:F0} | {rotation / n:F0} | {bought / n:F2} | {tickets / n:F2} | {price} | {ratio} | {spareRatio}");
+        }
+
+        var rarity = new double[4];
+        foreach (var r in results)
+            for (int i = 0; i < rarity.Length; i++) rarity[i] += r.RotationBoughtByRarity[i];
+        double runs = results.Count;
+        sb.AppendLine($"판마다 산 로테이션 아이템: 일반 {rarity[0] / runs:F1}, 희귀 {rarity[1] / runs:F1}, 특수 {rarity[2] / runs:F1}, 전설 {rarity[3] / runs:F2}");
+
+        AppendPriceFit(sb, rules, points, blocks);
+    }
+
+    private readonly struct BlockPoint
+    {
+        public readonly int block;
+        /// <summary>가격 배수를 정하는 세금 수준(<see cref="TaxLevel"/>). 낸 세금과 다를 수 있다.</summary>
+        public readonly double tax;
+        public readonly double income, spare;
+        public BlockPoint(int block, double tax, double income, double spare)
+        {
+            this.block = block;
+            this.tax = tax;
+            this.income = income;
+            this.spare = spare;
+        }
+    }
+
+    /// <summary>
+    /// 일반 가격이 "남는 돈"(번 골드 - 세금 - 고정 물품 - 리롤)의 1/3쯤 되는 일반 기본가를 구한다. 첫 구간과 마지막 구간은 뺀다.
+    /// keepBase는 지금 지수를 유지할 때, fittedBase는 지수를 남는 돈이 느는 속도(spareBeta)에 맞출 때의 값이다.
+    /// </summary>
+    public static bool TryFitPrices(SimConfig config, List<SimRunResult> results, out double spareBeta, out double keepBase, out double fittedBase)
+    {
+        ShopRules rules = config.rules ?? new ShopRules();
+        int blocks = config.days / rules.blockDays;
+        var points = new List<BlockPoint>();
+        for (int b = 0; b < blocks; b++)
+        {
+            int to = (b + 1) * rules.blockDays;
+            double earned = 0, spent = 0;
+            int n = 0;
+            foreach (var r in results)
+            {
+                if (r.EarnedByDay.Count < to) continue;
+                n++;
+                for (int d = to - rules.blockDays; d < to; d++)
+                {
+                    earned += r.EarnedByDay[d];
+                    spent += r.FixedSpentByDay[d] + r.RerollSpentByDay[d];
+                }
+            }
+            if (n == 0) continue;
+            points.Add(new BlockPoint(b, TaxLevel(to), earned / n, (earned - spent) / n - PaidTax(to)));
+        }
+        return TryFit(rules, points, blocks, out _, out spareBeta, out keepBase, out fittedBase);
+    }
+
+    private const double TargetSpareRatio = 1.0 / 3;
+
+    private static bool TryFit(ShopRules rules, List<BlockPoint> points, int blocks,
+        out double incomeBeta, out double spareBeta, out double keepBase, out double fittedBase)
+    {
+        incomeBeta = spareBeta = keepBase = fittedBase = 0;
+        var usable = points.FindAll(p => p.block > 0 && p.block < blocks - 1 && p.tax > 0 && p.income > 0 && p.spare > 0);
+        if (usable.Count < 3) return false;
+
+        incomeBeta = Slope(usable, p => p.income);
+        double beta = Slope(usable, p => p.spare);
+        spareBeta = beta;
+
+        double BaseFor(double exponent)
+        {
+            double sum = 0;
+            foreach (var p in usable) sum += Math.Pow(p.tax / 1000, exponent) / p.spare;
+            return TargetSpareRatio / (sum / usable.Count);
+        }
+        keepBase = BaseFor(rules.priceExponent);
+        fittedBase = BaseFor(Math.Max(0, beta));
+        return true;
+    }
+
+    // log(값) = a + slope * log(세금 / 1000) 의 기울기
+    private static double Slope(List<BlockPoint> points, Func<BlockPoint, double> value)
+    {
+        double mx = 0, my = 0;
+        foreach (var p in points) { mx += Math.Log(p.tax / 1000); my += Math.Log(value(p)); }
+        mx /= points.Count;
+        my /= points.Count;
+        double sxy = 0, sxx = 0;
+        foreach (var p in points)
+        {
+            double x = Math.Log(p.tax / 1000) - mx;
+            sxy += x * (Math.Log(value(p)) - my);
+            sxx += x * x;
+        }
+        return sxx > 0 ? sxy / sxx : 0;
+    }
+
+    // 그 구간에 실제로 낸 세금(새벽 배수 포함). 엔딩 날 세금은 걷지 않는다(TaxState.SettleAtEnding).
+    private static double PaidTax(int blockEndDay)
+        => blockEndDay == EndlessMode.StartStage ? 0 : TaxSchedule.GetTaxAmount(blockEndDay);
+
+    // 상점 가격 배수를 정하는 세금 수준. ShopRules.PriceMultiplier처럼 새벽 배수를 빼고, 엔딩 날도 표의 값을 쓴다.
+    private static double TaxLevel(int blockEndDay)
+    {
+        double tax = TaxSchedule.GetTaxAmount(blockEndDay);
+        double dawn = GameRun.Dawn.taxMultiplier;
+        return dawn > 0 ? tax / dawn : tax;
+    }
+
+    // 수입과 남는 돈이 세금에 따라 느는 속도, 그리고 일반 가격이 남는 돈의 1/3이 되는 기본가
+    private static void AppendPriceFit(StringBuilder sb, ShopRules rules, List<BlockPoint> points, int blocks)
+    {
+        if (!TryFit(rules, points, blocks, out double incomeBeta, out double spareBeta, out double keep, out double fitted)) return;
+        sb.AppendLine($"구간 수입 ≈ 세금^{incomeBeta:F2}, 남는 돈 ≈ 세금^{spareBeta:F2} (첫 구간과 마지막 구간 제외).");
+        sb.AppendLine($"일반 가격을 남는 돈의 {TargetSpareRatio:P0}로 맞추려면:");
+        sb.AppendLine($"  지수 {rules.priceExponent:F2} 유지 → 일반 기본가 {Math.Round(keep / 100) * 100:F0} (지금 {rules.commonPrice}, 모든 등급 ×{keep / rules.commonPrice:F2})");
+        sb.AppendLine($"  지수 {Math.Max(0, spareBeta):F2} → 일반 기본가 {Math.Round(fitted / 100) * 100:F0} (모든 구간이 같은 비율)");
     }
 
     /// <summary>비율의 95% 신뢰 구간.</summary>

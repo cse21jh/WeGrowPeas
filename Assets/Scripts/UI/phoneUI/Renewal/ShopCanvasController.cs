@@ -242,7 +242,7 @@ public class ShopCanvasController : MonoBehaviour
 
         if (buyButton != null)
         {
-            buyButton.interactable = !priceHidden && !shop.WasBoughtThisShop(data);
+            buyButton.interactable = !priceHidden && !shop.IsLocked(data);
             buyButton.onClick.RemoveAllListeners();
             buyButton.onClick.AddListener(BuyItem);
         }
@@ -284,8 +284,8 @@ public class ShopCanvasController : MonoBehaviour
         optionDropdown.onValueChanged.AddListener(idx => data.SetSelectedOption(shop.Context, idx));
     }
 
-    /// <summary>이번 상점에서 이미 구매해 더 살 수 없는 아이템인가. (슬롯 구매 버튼 잠금용)</summary>
-    public bool WasBoughtThisShop(ItemData data) => shop.WasBoughtThisShop(data);
+    /// <summary>지금 살 수 없는 아이템인가. 이번 상점 1회 제한이나 상점 규칙(구매권). (슬롯 구매 버튼 잠금용)</summary>
+    public bool IsLocked(ItemData data) => shop.IsLocked(data);
 
     /// <summary>현재 인벤토리에서 고정 상품인지 판별.</summary>
     private bool IsFixedItem(ItemData data)

@@ -52,7 +52,9 @@ public class PeaItemData : ItemData
                 new GeneticTrait(TraitType.NaturalDeath, ctx.World.RollResistance(TraitType.NaturalDeath, 1), 1, 0.0f)
             };
 
-        ctx.World.PlantSeedling(pendingTraits); // 가장 앞의 빈 칸에 심긴다
+        // 가장 앞의 빈 칸에 심긴다. 모종의 맛은 0 ~ 3이라 교배로 키운 식물보다 낮다.
+        int taste = TasteRules.RollSeedling(GameRun.Rng.Field);
+        ctx.World.PlantSeedling(pendingTraits, taste);
         pendingTraits = null;
     }
 

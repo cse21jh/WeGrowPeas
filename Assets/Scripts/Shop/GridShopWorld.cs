@@ -29,7 +29,7 @@ public sealed class GridShopWorld : IShopWorld
 
     public float RollResistance(TraitType trait, int genetics) => Plant.GetResistanceBasedOnGenetics(trait, genetics);
 
-    public void PlantSeedling(List<GeneticTrait> traits) => Grid.Spawner.AddMovablePlant(traits);
+    public void PlantSeedling(List<GeneticTrait> traits, int? taste = null) => Grid.Spawner.AddMovablePlant(traits, -1, taste);
 
     public void PlantFixed(PlantKind kind, int cell)
     {

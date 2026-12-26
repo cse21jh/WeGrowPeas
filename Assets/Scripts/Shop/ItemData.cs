@@ -101,6 +101,15 @@ public abstract class ItemData : ScriptableObject
         protected set => currentPrice = value;
     }
 
+    /// <summary>상점 규칙(<see cref="ShopRules"/>)이 정한 가격을 쓴다.</summary>
+    public void SetPriceFromRules(int price) => currentPrice = price;
+
+    /// <summary>
+    /// 기본 가격으로 되돌린다. 에셋은 판과 판 사이(에디터에서는 Play와 시뮬레이터 사이)에 공유되므로
+    /// 진열할 때마다 되돌린 뒤 <see cref="InitializePrice"/>로 다시 정한다.
+    /// </summary>
+    public void ResetPrice() => currentPrice = null;
+
     [Header("Rarity")]
     [Balance("등급")] public ItemRarity Rarity = ItemRarity.Common;
     

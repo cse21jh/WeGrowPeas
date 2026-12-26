@@ -23,7 +23,8 @@ public interface IShopWorld
     float RollResistance(TraitType trait, int genetics);
 
     // 심기
-    void PlantSeedling(List<GeneticTrait> traits);
+    /// <param name="taste">심을 식물의 맛. null이면 심길 때 무작위(0 ~ 기본 최대치)로 정한다.</param>
+    void PlantSeedling(List<GeneticTrait> traits, int? taste = null);
     void PlantFixed(PlantKind kind, int cell);
     void RefreshTraits(PlantState plant);
 

@@ -156,7 +156,8 @@ public static class DayRules
         if (benign) BreedingRules.ApplyBenignResistance(traits);
 
         // 자가번식한 자식의 맛은 부모 맛에서 조금 달라진다
-        int taste = TasteRules.Inherit(peanut.Taste, peanut.Taste, field.Modifiers, GameRun.Rng.Field);
+        int taste = TasteRules.Inherit(peanut.Taste, peanut.Taste, field.Modifiers,
+            benign ? MutationKind.Benign : MutationKind.None, GameRun.Rng.Field);
 
         PlantState child = actions.SpawnCopy(traits, taste, cell, benign);
 

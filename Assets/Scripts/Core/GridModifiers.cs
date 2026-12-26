@@ -49,6 +49,8 @@ public class GridModifiers
     public int LandAndBeanLevel { get; private set; } = 0; // 땅과 콩: 웨이브 후 뿌리 확률 +10%p/구매 + 뿌리내린 식물 가격 +10%p/구매
     // 맛 유전: 변동값(TasteRules.MinOffset~MaxOffset)마다 기본 추첨 가중치에 더해진 값
     private readonly float[] tasteOffsetWeightBonus = new float[TasteRules.OffsetCount];
+    public int TasteMaxBonus { get; private set; } = 0; // 맛 최대치 증가 (품종 개량 +2, 전설 품종 +4)
+    public int MutationTasteBonus { get; private set; } = 0; // 미각 변이: 변종이면 맛 +2 (최대치 무시)
 
     /// <summary><see cref="Load"/>와 짝이다. 저장 파일의 필드 이름은 바꾸지 않는다.</summary>
     public void Save(GridSave save)
@@ -95,6 +97,8 @@ public class GridModifiers
         save.successionInheritRatio = SuccessionInheritRatio;
         save.landAndBeanLevel = LandAndBeanLevel;
         save.tasteOffsetWeightBonus = (float[])tasteOffsetWeightBonus.Clone();
+        save.tasteMaxBonus = TasteMaxBonus;
+        save.mutationTasteBonus = MutationTasteBonus;
     }
 
     public void Load(GridSave saveData)
@@ -145,6 +149,8 @@ public class GridModifiers
         float[] savedTasteWeights = saveData.tasteOffsetWeightBonus;
         for (int i = 0; i < tasteOffsetWeightBonus.Length; i++)
             tasteOffsetWeightBonus[i] = savedTasteWeights != null && i < savedTasteWeights.Length ? savedTasteWeights[i] : 0f;
+        TasteMaxBonus = saveData.tasteMaxBonus;
+        MutationTasteBonus = saveData.mutationTasteBonus;
     }
     public void AddBugSpeedDcreasement(float value)
     {
@@ -391,4 +397,10 @@ public class GridModifiers
         if (offset < TasteRules.MinOffset || offset > TasteRules.MaxOffset) return;
         tasteOffsetWeightBonus[offset - TasteRules.MinOffset] += value;
     }
+
+    /// <summary>맛 최대치를 늘린다.</summary>
+    public void AddTasteMaxBonus(int value) => TasteMaxBonus += value;
+
+    /// <summary>변종으로 태어난 식물의 맛을 더 올린다. 최대치를 넘을 수 있다.</summary>
+    public void AddMutationTasteBonus(int value) => MutationTasteBonus += value;
 }

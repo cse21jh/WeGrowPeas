@@ -155,6 +155,10 @@ public class GridSave
     public float successionInheritRatio;
     public int landAndBeanLevel;
 
+    // 맛 (TasteRules). 변동 가중치는 tasteOffsetWeightBonus에 있다
+    public int tasteMaxBonus;
+    public int mutationTasteBonus;
+
     /// <summary>특수 아이템(땅부자)의 세로줄별 골드 배수 (index = col).</summary>
     public List<float> columnGoldMulBonusList = new();
 }
@@ -200,6 +204,17 @@ public class ShopSave
 
     /// <summary>게임별 고유 시드. 저장/불러오기 사이에 유지된다.</summary>
     public int gameUniqueShopSeed = -1;
+
+    /// <summary>남은 구매권. -1은 구매권이 생기기 전 세이브.</summary>
+    public int tickets = -1;
+    /// <summary>마지막으로 구매권을 받은 날.</summary>
+    public int lastTicketDay;
+    /// <summary>이번 판에 산 로테이션 아이템 수.</summary>
+    public int rotationPurchases;
+    /// <summary>진열대 확장으로 늘어난 로테이션 칸.</summary>
+    public int rotationSlotBonus;
+    /// <summary>단골 할인 리롤 할인율.</summary>
+    public float rerollDiscount;
 }
 
 /// <summary>보유 모드 (ModManager).</summary>

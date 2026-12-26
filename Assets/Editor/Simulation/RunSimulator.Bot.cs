@@ -24,6 +24,7 @@ public class SimBotParams
     public float rerollGold = 2704f;       // 쓸 돈이 이보다 많으면 리롤한다
     public float seedlingReserve = 1.75f;  // 모자란 형질이 있거나 곧 풀리면 모종 몇 개 값을 남기는가
     public float lateDays = 9.31f;         // 끝나기 며칠 전부터 투자성 아이템을 사지 않는가
+    public float ticketPickiness = 1.5f;   // 상점 규칙: 구매권을 쓸 로테이션 아이템에 요구하는 점수 배수
 
     // 아이템 점수
     public float seedlingFirst = 54f, seedlingMore = 60f, highQuality = 59f, healing = 80f, fertilizer = 46f, signPost = 10f;
@@ -247,6 +248,7 @@ public sealed partial class RunSimulator
             foreach (ItemData item in items)
             {
                 if (shopContext.Shop.WasBoughtThisShop(item) || item.GetDisplayPrice() > economy.Gold) continue;
+                if (shopContext.Shop.NeedsTicket(item)) continue; // 상점 규칙: 의뢰를 채우려고 구매권을 쓰지 않는다
                 if (!item.CanPurchase(shopContext, out _)) continue;
                 Choice choice = Evaluate(item);
                 if (choice.item == null)
@@ -327,6 +329,7 @@ public sealed partial class RunSimulator
 
     private void PlannerNight()
     {
+        rotationBoughtTonight = 0;
         SellForRequests();
         PayTax();
         TakeSpecialItem();
@@ -336,14 +339,31 @@ public sealed partial class RunSimulator
         BuyAll(inventory);
         BuyForRequests(inventory);
 
-        for (int i = 0; i < 3 && (shopContext.Shop.DailyRerollCount > 0 || Budget > Bot.rerollGold); i++)
+        for (int i = 0; i < 3 && WantsReroll(); i++)
         {
-            if (!shopContext.Shop.UseFreeReroll()) economy.Spend(ShopController.RerollPrice);
+            int price = shopContext.Shop.GetRerollPrice(ShopController.RerollPrice);
+            if (!shopContext.Shop.UseFreeReroll())
+            {
+                economy.Spend(price);
+                rerollSpentToday += price;
+            }
             shopContext.Shop.Reroll();
             inventory = GenerateInventory();
             BuyAll(inventory);
             BuyForRequests(inventory);
         }
+    }
+
+    private bool WantsReroll()
+    {
+        ShopState shop = shopContext.Shop;
+        if (shop.Rules == null) return shop.DailyRerollCount > 0 || Budget > Bot.rerollGold;
+
+        // 구매권이 없거나 오늘 더 쓸 수 없으면 새로 봐도 살 수 없다
+        if (shop.Tickets <= 0 || (rotationBoughtTonight > 0 && !CanSpendExtraTicket())) return false;
+        if (shop.DailyRerollCount > 0) return true;
+        // 리롤은 갈수록 비싸지므로 하루 한 번까지만 돈을 낸다
+        return shop.RerollsToday == 0 && Budget - shop.GetRerollPrice(ShopController.RerollPrice) > Bot.rerollGold;
     }
 
     private int SeedlingPrice

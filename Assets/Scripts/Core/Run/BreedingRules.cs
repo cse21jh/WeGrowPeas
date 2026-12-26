@@ -55,7 +55,7 @@ public static class BreedingRules
         bool madness = GameRun.Curse.BreedMadnessPercent > 0f && GameRun.Rng.Breed.Range(0f, 100f) < GameRun.Curse.BreedMadnessPercent;
 
         List<GeneticTrait> child = CreateChild(a.Traits, b.Traits, field.Modifiers, species, season, madness, out MutationKind mutation);
-        spawn(child, InheritTaste(field, a, b), mutation, false);
+        spawn(child, InheritTaste(field, a, b, mutation), mutation, false);
 
         // 쌍둥이: 확률적으로 한 번 더 교배해 유전자가 다른 자식을 하나 더 낳는다
         bool twin = field.Modifiers.TwinBreedProbability > 0f
@@ -64,7 +64,7 @@ public static class BreedingRules
         if (twin)
         {
             List<GeneticTrait> second = CreateChild(a.Traits, b.Traits, field.Modifiers, species, season, madness, out MutationKind secondMutation);
-            spawn(second, InheritTaste(field, a, b), secondMutation, true);
+            spawn(second, InheritTaste(field, a, b, secondMutation), secondMutation, true);
         }
 
         // 특수(밑장빼기): 25% 확률로 교배 횟수를 쓰지 않는다
@@ -73,8 +73,8 @@ public static class BreedingRules
     }
 
     // 자식의 맛은 두 부모 평균에서 조금 달라진다
-    private static int InheritTaste(FieldState field, PlantState a, PlantState b)
-        => TasteRules.Inherit(a.Taste, b.Taste, field.Modifiers, GameRun.Rng.Breed);
+    private static int InheritTaste(FieldState field, PlantState a, PlantState b, MutationKind mutation)
+        => TasteRules.Inherit(a.Taste, b.Taste, field.Modifiers, mutation, GameRun.Rng.Breed);
 
     // ───── 자식 형질 ─────
 

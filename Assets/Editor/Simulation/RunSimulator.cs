@@ -34,6 +34,9 @@ public class SimConfig
     public bool bugs = true;
     /// <summary>벌레가 움직이기 시작하고 잡을 때까지 걸리는 평균 시간(초). 마리마다 0.5~1.5배.</summary>
     public float bugReaction = 1.5f;
+    /// <summary>실험 중인 상점 규칙(구매권, 로테이션 판당 1회, 일차별 가격과 가중치)을 쓴다.</summary>
+    public bool shopRules = false;
+    public ShopRules rules = new ShopRules();
     [NonSerialized] public SimBotParams botParams = new SimBotParams();
 }
 
@@ -60,6 +63,15 @@ public class SimRunResult
     public int CursesApplied;
     public readonly List<string> SpecialItems = new List<string>();
     public readonly int[] WaveFaced = new int[Wave.NumberOfWave];
+    /// <summary>그날 번 골드, 상점에 쓴 골드(로테이션·고정 물품·리롤), 산 로테이션 아이템 수, 하루가 끝날 때 남은 구매권 (0번이 1일차).</summary>
+    public readonly List<int> EarnedByDay = new List<int>();
+    public readonly List<int> RotationSpentByDay = new List<int>();
+    public readonly List<int> FixedSpentByDay = new List<int>();
+    public readonly List<int> RerollSpentByDay = new List<int>();
+    public readonly List<int> RotationBoughtByDay = new List<int>();
+    public readonly List<int> TicketsByDay = new List<int>();
+    /// <summary>산 로테이션 아이템 수: 일반, 희귀, 특수, 전설.</summary>
+    public readonly int[] RotationBoughtByRarity = new int[4];
     /// <summary>판 전체의 요약값. 같은 시드로 두 번 돌려 같은지 비교한다.</summary>
     public ulong Digest = 14695981039346656037UL;
 
@@ -106,6 +118,7 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
         requests = new RequestBoard(requestPool, 5, RequestsPerCycle, this);
         curses = new CurseBoard(temporalCurses, seasonalCurses, this);
         economy = new EconomyState(config.startGold);
+        shopContext.Shop.Rules = config.shopRules ? config.rules ?? new ShopRules() : null;
         field.Board.Changed += KillLonelyMoneyTrees;
         day = new DayFlow(this);
         waves.Deck.WeightMultiplier = type => mods.GetMul(StatId.WaveWeightMul, (int)type, stage);
@@ -209,7 +222,7 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
 
                 case DayStep.DayEnded:
                     if (script == null) ClaimRequests();
-                    economy.TakeEarnedToday();
+                    result.EarnedByDay.Add(economy.TakeEarnedToday());
                     Record();
                     break;
             }
@@ -268,6 +281,7 @@ public sealed partial class RunSimulator : IFieldActions, IDayWorld
     {
         result.Plants.Add(field.Board.CountLivingPlants());
         result.GoldByDay.Add(economy.Gold);
+        RecordShopDay();
         result.Mix(stage * 31 + (int)currentWave);
         result.Mix(economy.Gold);
         foreach (PlantState plant in SortedPlants())
