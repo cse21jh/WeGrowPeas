@@ -97,6 +97,28 @@ public class ShopManager : Singleton<ShopManager>
         return mostSold.Key;
     }
 
+    /// <summary>
+    /// 이번 판에 산 아이템과 산 횟수. 산 순서대로다. 모종은 아이템이 아니라 식물이 되므로 뺀다.
+    /// 하단 보유 아이템 줄(<see cref="OwnedItemsBar"/>)이 쓴다.
+    /// </summary>
+    public List<(ItemData item, int count)> GetOwnedItems()
+    {
+        var byKey = new Dictionary<string, ItemData>();
+        foreach (ItemData item in fixedItems)
+            if (item != null) byKey[item.PurchaseKey] = item;
+        foreach (ItemData item in rotationPool)
+            if (item != null) byKey[item.PurchaseKey] = item;
+
+        var owned = new List<(ItemData, int)>();
+        foreach (var kv in PurchaseHistory)
+        {
+            if (kv.Value <= 0 || !byKey.TryGetValue(kv.Key, out ItemData item)) continue;
+            if (item is PeaItemData) continue;
+            owned.Add((item, kv.Value));
+        }
+        return owned;
+    }
+
     /// <summary>구매 이력과 시드를 저장 데이터에 담는다. <see cref="LoadShopManager"/>와 짝.</summary>
     public void SaveShopManager(ShopSave save) => State.Save(save);
 
