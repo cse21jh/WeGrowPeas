@@ -169,11 +169,24 @@ public class FenceUIManager : MonoBehaviour
         var camera = hideTraits ? null : Camera.main;
         bool showFirst = first.Project(camera, uiCamera, parent, dt);
         bool showSecond = second.Project(camera, uiCamera, parent, dt);
-        float strength = hoverTransition == HoverTransition.Liquid ? rippleStrength : 0f;
+        var settings = DeviceSettings.Data;
+        float strength = hoverTransition == HoverTransition.Liquid
+            ? Mathf.Clamp(rippleStrength * settings.traitBubbleMotion, 0f, SettingsData.MaxTraitBubbleMotion)
+            : 0f;
         Vector2 pointer = default;
         if (strength > 0f)
             RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, screenPointer, uiCamera, out pointer);
         var bounds = parent.rect;
+        var style = settings.traitBubbleStyle;
+        if (style != TraitBubbleStyle.Rectangle && style != TraitBubbleStyle.Circle)
+            style = TraitBubbleStyle.Separate;
+        first.SetStyle(style);
+        second.SetStyle(style);
+        if (style != TraitBubbleStyle.Separate)
+        {
+            ArrangeCards(bounds, style, showFirst, showSecond, dt, pointer, strength);
+            return;
+        }
         // 아래쪽에서만 삽과 화면 전환(Tab) 버튼의 영역을 비운다. 두 패널은 같은 경계를 사용한다.
         float bottom = Mathf.Min(showFirst ? first.Anchor.y : bounds.yMax, showSecond ? second.Anchor.y : bounds.yMax);
         if (bottom < bounds.yMin + 176f) bounds.xMin += 78f;
@@ -210,6 +223,60 @@ public class FenceUIManager : MonoBehaviour
     }
 
     private const float PlantRadius = 34f;
+    private const float CardGap = PlantRadius + 6f;
+    private const float MinCardScale = 0.76f;
+
+    private void ArrangeCards(Rect bounds, TraitBubbleStyle style, bool showFirst, bool showSecond,
+        float dt, Vector2 pointer, float strength)
+    {
+        compact = false;
+        if (!showFirst && !showSecond) return;
+        Vector2 size = TraitCardGraphic.Size(style);
+        bounds.yMax -= 62f;
+        bounds.xMin += 4f;
+        bounds.xMax -= 4f;
+        bounds.yMin += 4f;
+        float low = Mathf.Min(showFirst ? first.Anchor.y : bounds.yMax, showSecond ? second.Anchor.y : bounds.yMax);
+        if (low - size.y * 0.5f < bounds.yMin + 75f) bounds.xMin += 75f;
+        if (low - size.y * 0.5f < bounds.center.y - 32f) bounds.xMax -= 62f;
+
+        // 한 포기일 때는 밭 바깥쪽에 띄워 옆 칸을 최대한 비운다.
+        var panel = showFirst ? first : second;
+        int side = panel.Anchor.x < bounds.center.x ? -1 : 1;
+        float room = side < 0 ? panel.Anchor.x - bounds.xMin : bounds.xMax - panel.Anchor.x;
+        if (room < CardGap + size.x * MinCardScale)
+        {
+            side = -side;
+            room = bounds.width - room;
+        }
+        if (!showFirst || !showSecond)
+        {
+            firstSide = 0;
+            float singleScale = Mathf.Clamp((room - CardGap) / size.x, MinCardScale, 1f);
+            panel.ArrangeCard(CardCenter(panel.Anchor, bounds, size * singleScale, side), singleScale, dt, pointer, strength);
+            return;
+        }
+
+        // 같은 열에서 두 번째 포기를 고르면 첫 말풍선의 방향을 유지한다.
+        float dx = second.Anchor.x - first.Anchor.x;
+        if (Mathf.Abs(dx) > 8f) firstSide = dx < 0 ? 1 : -1;
+        else if (firstSide == 0) firstSide = side;
+        var left = firstSide < 0 ? first : second;
+        var right = firstSide < 0 ? second : first;
+        float space = Mathf.Min(left.Anchor.x - bounds.xMin, bounds.xMax - right.Anchor.x);
+        float scale = Mathf.Clamp((space - CardGap) / size.x, MinCardScale, 0.94f);
+        size *= scale;
+        left.ArrangeCard(CardCenter(left.Anchor, bounds, size, -1), scale, dt, pointer, strength);
+        right.ArrangeCard(CardCenter(right.Anchor, bounds, size, 1), scale, dt, pointer, strength);
+    }
+
+    private static Vector2 CardCenter(Vector2 plant, Rect bounds, Vector2 size, int side)
+    {
+        Vector2 half = size * 0.5f;
+        return new Vector2(
+            Mathf.Clamp(plant.x + side * (CardGap + half.x), bounds.xMin + half.x, bounds.xMax - half.x),
+            Mathf.Clamp(plant.y, bounds.yMin + half.y, bounds.yMax - half.y));
+    }
 
     // 두 캔버스가 같은 기준 해상도를 쓴다. 양끝 말풍선 바깥에 버튼과 호버 확대 여백을 확보한다.
     internal Vector2 BreedButtonPosition(Vector2 point, Rect bounds, float width)
@@ -227,12 +294,17 @@ public class FenceUIManager : MonoBehaviour
         bool fitsRight = right + gap + width * 0.5f < rightLimit;
         bool fitsLeft = left - gap - width * 0.5f > leftLimit;
         bool useRight = !fitsLeft || (fitsRight && point.x >= (left + right) * 0.5f - 1f);
-        // 부모 사이가 넓으면 화면 건너편까지 이동하지 않고 마지막 부모 옆의 빈 공간을 쓴다.
-        if (first.Visible && second.Visible && !fitsRight && second.Left - first.Right > gap * 2f)
-            point.x = second.Left - gap;
-        else if (first.Visible && second.Visible && !fitsLeft && first.Left - second.Right > gap * 2f)
-            point.x = second.Right + gap;
-        else point.x = useRight ? right + gap : left - gap;
+        point.x = useRight ? right + gap : left - gap;
+        // 두 말풍선 사이로 버튼을 옮길 때는 식물이 차지하는 폭도 제외한다.
+        if (first.Visible && second.Visible && (!fitsRight || !fitsLeft))
+        {
+            float innerRight = Mathf.Min(second.Left, second.Anchor.x - PlantRadius);
+            float innerLeft = Mathf.Max(second.Right, second.Anchor.x + PlantRadius);
+            if (!fitsRight && innerRight - Mathf.Max(first.Right, first.Anchor.x + PlantRadius) > gap * 2f)
+                point.x = innerRight - gap;
+            else if (!fitsLeft && Mathf.Min(first.Left, first.Anchor.x - PlantRadius) - innerLeft > gap * 2f)
+                point.x = innerLeft + gap;
+        }
         point.x = Mathf.Clamp(point.x, bounds.xMin + gap, bounds.xMax - gap);
         point.y = Mathf.Clamp(point.y, bounds.yMin + gap, bounds.yMax - 62f - gap);
         return point;

@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 public class FenceElementController : MonoBehaviour
 {
+    private const string SecondaryMaterial = "PeaTraitSecondary";
     [SerializeField] private GameObject highlight;
     [SerializeField] private GameObject[] peas;
     [SerializeField] private GameObject[] peanuts;
@@ -12,28 +13,35 @@ public class FenceElementController : MonoBehaviour
     [SerializeField] private TextMeshProUGUI surviveProbability;
     [SerializeField] private Image[] dnaImages;
     [SerializeField] private Sprite[] dnaSprites;
-    [SerializeField] private Image star;
 
     private GeneticTrait trait;
+    private RectTransform portrait;
     private bool waveSlot;
     private WaveType wave;
 
-    internal TextMeshProUGUI CreateTasteLabel(RectTransform parent)
+    internal TextMeshProUGUI CreateTasteLabel(RectTransform parent, out RectTransform starRect)
     {
-        var icon = new GameObject("TasteStar", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+        // 같은 써라운드 폰트의 기본 재질에는 외곽선이 없다. 회색 글자에만 적용한다.
+        int key = TMP_TextUtilities.GetHashCode(SecondaryMaterial);
+        if (!MaterialReferenceManager.TryGetMaterial(key, out _))
+            MaterialReferenceManager.AddFontMaterial(key, surviveProbability.font.material);
+
+        var icon = new GameObject("TasteStar", typeof(RectTransform), typeof(TasteStarGraphic)).GetComponent<TasteStarGraphic>();
         icon.transform.SetParent(parent, false);
-        icon.sprite = star.sprite;
-        icon.rectTransform.sizeDelta = Vector2.one * 17f;
-        icon.rectTransform.anchoredPosition = new Vector2(-10f, 0f);
+        starRect = icon.rectTransform;
+        starRect.sizeDelta = Vector2.one * 14f;
         icon.raycastTarget = false;
 
         var label = Instantiate(surviveProbability, parent);
         label.name = "Taste";
-        label.rectTransform.anchoredPosition = new Vector2(5f, 0f);
-        label.fontSize = 10f;
+        label.fontSize = 11f;
+        label.richText = true;
         label.raycastTarget = false;
         return label;
     }
+
+    internal static string SecondaryText(string text, int percent, string color = "#797979") =>
+        $"<material={SecondaryMaterial}><size={percent}%><b><color={color}>{text}</color></b></size></material>";
 
     public void SetLightActive(bool active, WaveType type)
     {
@@ -75,10 +83,7 @@ public class FenceElementController : MonoBehaviour
         var icon = (peanut ? peanuts : peas)[index];
         foreach (var pea in peas) pea.SetActive(pea == icon);
         foreach (var nut in peanuts) nut.SetActive(nut == icon);
-        bool paired = trait.traitType is TraitType.HeavyRain or TraitType.Cold;
-        var portrait = (RectTransform)icon.transform.parent;
-        portrait.anchoredPosition = new Vector2(0f, paired ? 10.7f : 6.3f);
-        portrait.localScale = Vector3.one * (peanut ? 0.6f : 0.66f) * (paired ? 0.78f : 1f);
+        portrait = (RectTransform)icon.transform.parent;
         RefreshHighlight();
 
         for (int i = 0; i < dnaImages.Length; i++)
@@ -110,7 +115,6 @@ public class FenceElementController : MonoBehaviour
 
     internal void ShowResistance(Plant plant, bool fogged)
     {
-        string Percent(TraitType type) => fogged ? "??%" : $"{plant.GetResistanceValue((int)type) * 100f:F0}%";
         var paired = trait.traitType switch
         {
             TraitType.HeavyRain => TraitType.Drought,
@@ -118,15 +122,40 @@ public class FenceElementController : MonoBehaviour
             _ => TraitType.None
         };
         bool dual = paired != TraitType.None;
+        bool mutedTop = false;
+        surviveProbability.text = fogged
+            ? (dual ? "??%\n??%" : "??%")
+            : ResistanceText(plant, trait.traitType, paired, out mutedTop);
+
+        // 외곽선 없는 회색 수치가 윗줄이면 얼굴과 겹치지 않도록 여백을 둔다.
+        float portraitScale = plant.Kind == PlantKind.Peanut ? 0.6f : 0.66f;
+        portrait.anchoredPosition = new Vector2(0f, mutedTop ? 12.2f : dual ? 10.7f : 6.3f);
+        portrait.localScale = Vector3.one * portraitScale * (mutedTop ? 0.65f : dual ? 0.78f : 1f);
         // 두 수치를 가로로 줄이면 100%일 때 알아보기 어려워 같은 순서로 위아래에 표시한다.
-        surviveProbability.fontSize = dual ? 9.25f : 11.5f;
-        surviveProbability.lineSpacing = dual ? -34f : 0f;
-        surviveProbability.rectTransform.anchoredPosition = new Vector2(0f, dual ? -1.4f : -4.5f);
-        surviveProbability.text = dual
-            ? $"{Percent(trait.traitType)}\n{Percent(paired)}"
-            : Percent(trait.traitType);
+        surviveProbability.fontSize = dual ? 9.5f : 11.5f;
+        surviveProbability.lineSpacing = mutedTop ? -29f : dual ? -26f : 0f;
+        surviveProbability.rectTransform.anchoredPosition = new Vector2(0f, mutedTop ? -1.7f : dual ? -1f : -4.5f);
 
         if (fogged) fogEffect?.Play(true);
         else fogEffect?.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+    }
+
+    private static string ResistanceText(Plant plant, TraitType first, TraitType second, out bool mutedTop)
+    {
+        mutedTop = false;
+        float a = plant.GetResistanceValue((int)first) * 100f;
+        string top = $"{a:F0}%";
+        if (second == TraitType.None) return top;
+
+        float b = plant.GetResistanceValue((int)second) * 100f;
+        string bottom = $"{b:F0}%";
+        // 반올림한 표시값이 같을 때는 양쪽을 같은 크기로 유지한다.
+        if (top != bottom)
+        {
+            mutedTop = a < b;
+            if (mutedTop) top = SecondaryText(top, 73);
+            else bottom = SecondaryText(bottom, 73);
+        }
+        return $"{top}\n{bottom}";
     }
 }

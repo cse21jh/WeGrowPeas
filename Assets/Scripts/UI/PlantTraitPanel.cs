@@ -16,6 +16,19 @@ internal sealed class PlantTraitPanel
     private const float ExitDuration = 0.085f;
     private const float GlideDuration = 0.21f;
     private const float GapTolerance = 0.075f;
+    private const float RectangleMotionScale = 0.5f;
+
+    // 개별 표시에서는 맛 점수가 흰 말풍선 밖의 어두운 밭 위에 온다.
+    private static readonly string CardMax = FenceElementController.SecondaryText($"/{TasteRules.Max}", 75);
+    private static readonly string FieldMax = FenceElementController.SecondaryText($"/{TasteRules.Max}", 75, "#C4C0BC");
+
+    // 식물의 왼쪽 꼬투리와 오른쪽 꼬투리를 위부터 한 줄씩 읽는다.
+    private static readonly TraitType[] RectangleOrder =
+    {
+        TraitType.Wind,         TraitType.Cold,
+        TraitType.Pest,         TraitType.HeavyRain,
+        TraitType.NaturalDeath, TraitType.Flood
+    };
 
     private readonly RectTransform root;
     private readonly CanvasGroup group;
@@ -26,6 +39,9 @@ internal sealed class PlantTraitPanel
     private readonly TraitBubbleMotion motion;
     private readonly TextMeshProUGUI taste;
     private readonly RectTransform tasteRoot;
+    private readonly RectTransform tasteStar;
+    private TraitCardGraphic card;
+    private TraitBubbleStyle style;
     private Collider body;
     private bool entering;
     private float popTime;
@@ -41,6 +57,7 @@ internal sealed class PlantTraitPanel
     public bool HasTarget => !ReferenceEquals(Plant, null);
     public bool Visible => Plant != null && !exiting && group.alpha > 0f;
     public bool Active => root.gameObject.activeSelf;
+    private bool Grouped => style != TraitBubbleStyle.Separate;
     internal float Scale => root.localScale.x;
     public Vector2 Anchor { get; private set; }
     public float Left { get; private set; }
@@ -81,7 +98,8 @@ internal sealed class PlantTraitPanel
 
         tasteRoot = (RectTransform)new GameObject("Taste", typeof(RectTransform)).transform;
         tasteRoot.SetParent(root, false);
-        taste = elements[0].CreateTasteLabel(tasteRoot);
+        taste = elements[0].CreateTasteLabel(tasteRoot, out tasteStar);
+        PlaceTaste();
     }
 
     public void Show(Plant plant, bool refresh, FenceUIManager.HoverTransition transition)
@@ -128,7 +146,7 @@ internal sealed class PlantTraitPanel
 
     private void Bind()
     {
-        taste.text = $"{Plant.GetTaste()}/{TasteRules.Max}";
+        UpdateTaste();
         var traits = Plant.GetGeneticTrait();
         var faces = Plant.GetPairData_TraitFace();
         for (int i = 0; i < elements.Length; i++)
@@ -202,6 +220,86 @@ internal sealed class PlantTraitPanel
         // 화면 끝에서 두 묶음이 안쪽으로 밀리는 거리까지 고려한다.
         Vector2 gap = Center(a, bounds, 1f, 0) - Center(b, bounds, 1f, 0);
         return Mathf.Max(Mathf.Abs(gap.x) / (HalfWidth * 2f + 8f), Mathf.Abs(gap.y) / (HalfHeight * 2f + 8f));
+    }
+
+    internal void SetStyle(TraitBubbleStyle next)
+    {
+        if (style == next) return;
+        style = next;
+        if (Grouped && card == null)
+        {
+            card = new GameObject("Trait card", typeof(RectTransform), typeof(TraitCardGraphic)).GetComponent<TraitCardGraphic>();
+            card.rectTransform.SetParent(root, false);
+            card.rectTransform.SetAsFirstSibling();
+            card.color = bubbles[0].color;
+            card.raycastTarget = false;
+        }
+        if (card != null) card.gameObject.SetActive(Grouped);
+        if (Grouped) card.rectTransform.sizeDelta = TraitCardGraphic.Size(style);
+        foreach (var bubble in bubbles) bubble.enabled = !Grouped;
+
+        PlaceTaste();
+        if (Plant != null) UpdateTaste();
+        motion.Reset();
+        entering = true;
+        glideTime = GlideDuration;
+        inset = Vector2.zero;
+    }
+
+    private void UpdateTaste() => taste.text = $"{Plant.GetTaste()}<space=0.5>{(Grouped ? CardMax : FieldMax)}";
+
+    private void PlaceTaste()
+    {
+        bool round = style == TraitBubbleStyle.Circle;
+        tasteStar.anchoredPosition = round ? new Vector2(0f, 7f) : new Vector2(-12f, 0f);
+        taste.rectTransform.anchoredPosition = round ? new Vector2(0f, -7f) : new Vector2(7.5f, 0f);
+    }
+
+    internal void ArrangeCard(Vector2 center, float scale, float dt, Vector2 pointer, float strength)
+    {
+        float t = entering ? 1f : 1f - Mathf.Exp(-19f * dt);
+        entering = false;
+        popTime += dt;
+        var position = Vector2.Lerp(root.localPosition, center, t);
+        root.localPosition = position;
+        float size = Mathf.Lerp(root.localScale.x, scale, t);
+        root.localScale = Vector3.one * size;
+        group.alpha = Mathf.MoveTowards(group.alpha, 1f, dt / 0.065f);
+        bool round = style == TraitBubbleStyle.Circle;
+        card.rectTransform.localScale = Vector3.one * PopScale(popTime);
+        float half = card.rectTransform.sizeDelta.x * size * 0.5f;
+        Left = position.x - half;
+        Right = position.x + half;
+
+        for (int slot = 0; slot < bubbles.Length; slot++)
+        {
+            // 형질 인덱스를 보존해 웨이브 강조와 저항력은 원래 형질을 따라간다.
+            int i = round ? slot : (int)RectangleOrder[slot];
+            int column = slot % 2 == 0 ? -1 : 1;
+            int row = 1 - slot / 2;
+            layoutOffsets[i] = round
+                ? new Vector2(column * (row == 0 ? 46f : 23f), row * 40f)
+                : new Vector2(column * 23f, row * 42f + 12f);
+            popScales[i] = PopScale(popTime - 0.045f - slot * 0.03f);
+        }
+        // 직사각형은 긴 변의 움직임이 눈에 띄어 테두리와 내용물의 진폭을 함께 줄인다.
+        if (style == TraitBubbleStyle.Rectangle) strength *= RectangleMotionScale;
+        if (strength > 0f) motion.Advance(position, size, layoutOffsets, popScales, pointer, dt);
+        else motion.Reset();
+        // 각 형질의 등장과 이동에서 생긴 흔들림을 모아 바깥 말풍선 하나에 전달한다.
+        Vector2 stretch = Vector2.zero, ripple = Vector2.zero;
+        for (int i = 0; i < bubbles.Length; i++)
+        {
+            var rect = bubbles[i].rectTransform;
+            Vector2 wobble = motion.Sample(i, 1f, out var oval, out var wave);
+            stretch += oval;
+            ripple += wave;
+            rect.anchoredPosition = layoutOffsets[i] + wobble * (0.35f * strength);
+            rect.localScale = Vector3.one * popScales[i];
+        }
+        card.SetShape(style, Anchor - position, stretch / bubbles.Length, ripple / bubbles.Length, strength);
+        tasteRoot.anchoredPosition = round ? Vector2.zero : new Vector2(0f, -64.5f);
+        tasteRoot.localScale = Vector3.one * (round ? 1.05f : 1.2f) * PopScale(popTime - 0.1f);
     }
 
     // side가 0이면 식물을 감싸고, -1/+1이면 두 부모의 바깥쪽에 두 열을 배치한다.

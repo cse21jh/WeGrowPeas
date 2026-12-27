@@ -35,10 +35,13 @@ public static class DeviceSettings
     }
 }
 
+public enum TraitBubbleStyle { Separate, Rectangle, Circle }
+
 [Serializable]
 public class SettingsData
 {
     public const int CurrentVersion = 4;
+    public const float MaxTraitBubbleMotion = 1.5f;
 
     public int version;
 
@@ -47,6 +50,10 @@ public class SettingsData
 
     /// <summary>교배 결과 팝업 표시.</summary>
     public bool showBreedPopup = false;
+
+    public TraitBubbleStyle traitBubbleStyle = TraitBubbleStyle.Separate;
+    /// <summary>형질 말풍선의 흔들림 배율. 0은 끄기, 1은 기본 강도.</summary>
+    public float traitBubbleMotion = 1f;
 
     /// <summary>이미 읽은 메시지도 알림음 재생.</summary>
     public bool playAlarmForSeenMessages = true;

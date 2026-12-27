@@ -12,7 +12,7 @@ namespace WeGrowPeas.UI
         BgmVolume, EffectVolume,
         Skip, WaveSkip, Breed, Shovel, Scouter, Phone, ResetKeys,
         Codex, MainMenu, Quit, AddGold, EndlessMode,
-        SpeechBubbleTransparency
+        SpeechBubbleTransparency, TraitBubbles, TraitBubbleMotion
     }
 
     public sealed class SettingsDialogRow : MonoBehaviour, IPointerEnterHandler

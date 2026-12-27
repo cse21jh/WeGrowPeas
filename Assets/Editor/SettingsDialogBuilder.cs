@@ -87,7 +87,7 @@ public static class SettingsDialogBuilder
         Art("ContentBackground", dialog, "Content", 766, 712, 1181, 451).material = panelBlend;
         var pages = new List<GameObject>();
         SettingsEntry[][] entries = {
-            new[] { SettingsEntry.Language, SettingsEntry.BreedPopup, SettingsEntry.MessageAlarm, SettingsEntry.SpeechBubbleTransparency, SettingsEntry.EndlessMode, SettingsEntry.Codex, SettingsEntry.MainMenu, SettingsEntry.Quit, SettingsEntry.AddGold },
+            new[] { SettingsEntry.Language, SettingsEntry.BreedPopup, SettingsEntry.TraitBubbles, SettingsEntry.TraitBubbleMotion, SettingsEntry.MessageAlarm, SettingsEntry.SpeechBubbleTransparency, SettingsEntry.EndlessMode, SettingsEntry.Codex, SettingsEntry.MainMenu, SettingsEntry.Quit, SettingsEntry.AddGold },
             new[] { SettingsEntry.Resolution, SettingsEntry.WindowMode, SettingsEntry.Quality, SettingsEntry.VSync, SettingsEntry.FrameRate },
             new[] { SettingsEntry.BgmVolume, SettingsEntry.EffectVolume },
             new[] { SettingsEntry.Skip, SettingsEntry.WaveSkip, SettingsEntry.Breed, SettingsEntry.Shovel, SettingsEntry.Scouter, SettingsEntry.Phone, SettingsEntry.ResetKeys }
@@ -118,8 +118,8 @@ public static class SettingsDialogBuilder
                 Image("Bullet", item, "Bullet", 0, 20, 14, 14);
                 binding.label = Text("Label", item, Loc.T(binding.LabelKey), 32, 0, 235, 62, 32, bodyFont, Cream, TextAlignmentOptions.TopLeft);
                 binding.label.enableAutoSizing = true; binding.label.fontSizeMin = 23; binding.label.fontSizeMax = 32;
-                if (entry == SettingsEntry.BgmVolume || entry == SettingsEntry.EffectVolume || entry == SettingsEntry.SpeechBubbleTransparency) CreateSlider(item, binding);
-                else if (entry >= SettingsEntry.Skip && entry != SettingsEntry.EndlessMode)
+                if (entry is SettingsEntry.BgmVolume or SettingsEntry.EffectVolume or SettingsEntry.SpeechBubbleTransparency or SettingsEntry.TraitBubbleMotion) CreateSlider(item, binding);
+                else if (entry >= SettingsEntry.Skip && entry <= SettingsEntry.AddGold)
                 {
                     var field = Image("Action", item, "Field", 280, 6, 243, 41); field.type = UnityEngine.UI.Image.Type.Sliced; field.material = contentBlend;
                     binding.button = Button(field);
@@ -406,9 +406,18 @@ public static class SettingsDialogBuilder
         var handleArea = Rect("HandleArea", root, 10, 15, 160, 24);
         var handle = Image("Handle", handleArea, "Bullet", 0, 0, 24, 0);
         handle.rectTransform.pivot = new Vector2(0.5f, 0.5f); handle.raycastTarget = true;
-        row.slider = root.gameObject.AddComponent<Slider>(); row.slider.minValue = 0; row.slider.maxValue = 1;
+        row.slider = root.gameObject.AddComponent<Slider>(); row.slider.minValue = 0;
+        row.slider.maxValue = row.entry == SettingsEntry.TraitBubbleMotion ? SettingsData.MaxTraitBubbleMotion : 1f;
         row.slider.fillRect = fill.rectTransform; row.slider.handleRect = handle.rectTransform; row.slider.targetGraphic = handle;
         row.valueText = Text("Percent", parent, "0%", 470, 0, 53, 54, 24, bodyFont, Color.white, TextAlignmentOptions.Center);
+        if (row.entry == SettingsEntry.TraitBubbleMotion)
+        {
+            row.slider.SetValueWithoutNotify(1f);
+            row.valueText.text = "100%";
+            row.valueText.enableAutoSizing = true;
+            row.valueText.fontSizeMin = 18;
+            row.valueText.fontSizeMax = 24;
+        }
     }
 
     private static void CreateReopenButton(SettingsDialogView view)

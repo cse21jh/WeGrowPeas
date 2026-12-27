@@ -199,6 +199,9 @@ namespace WeGrowPeas.UI
                     case SettingsEntry.Language:
                         Options(row, Loc.AvailableLanguages.Select(Loc.GetLanguageName), Loc.AvailableLanguages.ToList().IndexOf(Loc.Language)); break;
                     case SettingsEntry.BreedPopup: Options(row, OnOff(), data.showBreedPopup ? 1 : 0); break;
+                    case SettingsEntry.TraitBubbles:
+                        Options(row, new[] { T("traits.separate"), T("traits.rectangle"), T("traits.circle") }, (int)data.traitBubbleStyle);
+                        break;
                     case SettingsEntry.MessageAlarm: Options(row, OnOff(), data.playAlarmForSeenMessages ? 1 : 0); break;
                     case SettingsEntry.EndlessMode: Options(row, OnOff(), EndlessMode.Enabled ? 1 : 0); break;
                     case SettingsEntry.Resolution:
@@ -213,9 +216,10 @@ namespace WeGrowPeas.UI
                     case SettingsEntry.FrameRate:
                         Options(row, frameRates.Select(r => r == -1 ? T("unlimited") : r + " FPS"), frameRates.IndexOf(display.frameRate));
                         row.dropdown.interactable = display.vSyncCount == 0; break;
-                    case SettingsEntry.BgmVolume: Volume(row, data.bgmVolume); break;
-                    case SettingsEntry.EffectVolume: Volume(row, data.effectVolume); break;
-                    case SettingsEntry.SpeechBubbleTransparency: Volume(row, data.speechBubblePointerTransparency); break;
+                    case SettingsEntry.BgmVolume: Percentage(row, data.bgmVolume); break;
+                    case SettingsEntry.EffectVolume: Percentage(row, data.effectVolume); break;
+                    case SettingsEntry.SpeechBubbleTransparency: Percentage(row, data.speechBubblePointerTransparency); break;
+                    case SettingsEntry.TraitBubbleMotion: Percentage(row, data.traitBubbleMotion); break;
                     case SettingsEntry.ResetKeys: row.valueText.text = T("reset"); break;
                     case SettingsEntry.Codex: row.valueText.text = T("open"); row.button.interactable = CodexUIController.Instance != null; break;
                     case SettingsEntry.MainMenu:
@@ -236,8 +240,11 @@ namespace WeGrowPeas.UI
             row.dropdown.ClearOptions(); row.dropdown.AddOptions(labels.ToList());
             row.dropdown.SetValueWithoutNotify(Mathf.Clamp(selected, 0, row.dropdown.options.Count - 1)); row.dropdown.RefreshShownValue();
         }
-        private static void Volume(SettingsDialogRow row, float value)
-        { row.slider.SetValueWithoutNotify(Mathf.Clamp01(value)); row.valueText.text = Mathf.RoundToInt(value * 100) + "%"; }
+        private static void Percentage(SettingsDialogRow row, float value)
+        {
+            row.slider.SetValueWithoutNotify(value);
+            row.valueText.text = Mathf.RoundToInt(row.slider.value * 100) + "%";
+        }
         private static GameAction ActionFor(SettingsEntry entry) => (GameAction)Enum.Parse(typeof(GameAction), entry.ToString());
         public void Describe(SettingsDialogRow row)
         {
@@ -259,6 +266,7 @@ namespace WeGrowPeas.UI
             {
                 case SettingsEntry.Language: Loc.SetLanguage(Loc.AvailableLanguages[value]); Refresh(); return;
                 case SettingsEntry.BreedPopup: DeviceSettings.Data.showBreedPopup = value == 1; break;
+                case SettingsEntry.TraitBubbles: DeviceSettings.Data.traitBubbleStyle = (TraitBubbleStyle)value; break;
                 case SettingsEntry.MessageAlarm: MessengerSaveSystem.PlayAlarmForSeenMessages = value == 1; break;
                 case SettingsEntry.EndlessMode: EndlessMode.Enabled = value == 1; Refresh(); return;
                 case SettingsEntry.Resolution:
@@ -274,7 +282,7 @@ namespace WeGrowPeas.UI
         }
         public void ChangeSlider(SettingsDialogRow row, float value)
         {
-            value = Mathf.Clamp01(value);
+            value = Mathf.Clamp(value, 0f, row.entry == SettingsEntry.TraitBubbleMotion ? SettingsData.MaxTraitBubbleMotion : 1f);
             var sound = SoundManager.Instance;
             switch (row.entry)
             {
@@ -284,6 +292,8 @@ namespace WeGrowPeas.UI
                     DeviceSettings.Data.effectVolume = value; if (sound != null) sound.ChangeEffectVolume(value); break;
                 case SettingsEntry.SpeechBubbleTransparency:
                     DeviceSettings.Data.speechBubblePointerTransparency = value; break;
+                case SettingsEntry.TraitBubbleMotion:
+                    DeviceSettings.Data.traitBubbleMotion = Mathf.Round(value * 100f) / 100f; break;
                 default: return;
             }
             row.valueText.text = Mathf.RoundToInt(value * 100) + "%";
