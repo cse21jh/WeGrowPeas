@@ -252,6 +252,9 @@ namespace Unity.Pipeline.Editor
         /// </summary>
         private static void OnBeforeAssemblyReload()
         {
+            // Release the listener before this domain and its request loop disappear.
+            // Otherwise the old socket can outlive its owner and block the replacement.
+            StopServer();
             // Server will be automatically recreated after reload due to [InitializeOnLoad]
             // Instance descriptor file will be cleaned up and recreated
         }

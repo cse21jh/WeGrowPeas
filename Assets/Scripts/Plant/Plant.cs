@@ -235,6 +235,10 @@ public abstract class Plant : MonoBehaviour
         {
             if (outcome.PetBottleRemoved)
                 grid.Soil.RemovePetBottleMarker(gridIndex);
+            if (outcome.Result == DeathResult.BlockedByPetBottle)
+                GameEvents.RaiseItemActivated(nameof(PetBottleItemData));
+            else if (outcome.Result == DeathResult.BlockedByCoolingShield)
+                GameEvents.RaiseItemActivated(nameof(CoolingShieldItemData));
             if (outcome.Result == DeathResult.BlockedByLadybug)
                 grid.StartCoroutine(grid.FirstLadybug.KillFuckingBug(killer));
             return false;

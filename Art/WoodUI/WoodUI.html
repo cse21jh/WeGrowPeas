@@ -1,0 +1,493 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>나무 UI 편집기 · We Grow Peas</title>
+<style>
+:root{color-scheme:light;--ink:#392720;--muted:#79695b;--line:#e5dccb;--sheet:#fffdf7;--paper:#f6f2e7;--red:#923E2D;--focus:#bf6949;--round:20px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:500 14px/1.45 Pretendard,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;letter-spacing:-.025em}
+button,select,input{font:inherit;color:inherit;letter-spacing:inherit}
+button,select{cursor:pointer}
+button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;padding:0;white-space:nowrap;font-weight:700}
+input,select,button{outline-offset:3px}
+:focus-visible{outline:3px solid var(--focus)}
+button:hover{filter:brightness(.96)}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.55;cursor:wait}
+svg{display:block;max-width:100%;flex-shrink:0}
+h1,h2,p{margin:0}
+h1,h2{font-family:"Cafe24 Ssurround",Cafe24Ssurround,Pretendard,sans-serif;letter-spacing:-.04em}
+h1{font-size:23px;font-weight:850}
+h2{font-size:17px;font-weight:800}
+main{width:min(1280px,94%);margin:auto;padding:26px 0 38px}
+header,.brand,.actions,.row,.bar,.export{display:flex;align-items:center;gap:10px}
+header,.row,.bar{justify-content:space-between}
+header{margin-bottom:24px}
+.brand>svg{width:49px;height:49px}
+.brand small{display:block;color:var(--red);font-size:10px;font-weight:850;letter-spacing:.15em}
+.btn,select{height:43px;padding:0 17px;border-radius:12px;border:1px solid #dacbb7;background:var(--sheet);font-weight:750}
+.btn svg{width:17px}
+.export{gap:0;background:var(--red);color:#fffaf1;border-radius:12px}
+.export button{height:43px;padding:0 17px}
+.export select{height:28px;background:var(--red);color:white;border:none;border-right:1px solid #c98771;border-radius:8px 0 0 8px;padding:0 8px}
+.export:hover{background:#7c3424}
+.export button:hover{filter:none}
+.workspace{display:grid;grid-template-columns:minmax(0,1fr) 323px;gap:22px;align-items:start}
+.left{display:grid;gap:23px;min-width:0;position:sticky;top:20px}
+.canvas{position:relative;border-radius:24px;overflow:hidden;isolation:isolate;background-color:#dce6c7;box-shadow:inset 0 0 0 1px #40371f13}
+.canvas[data-bg="grid"],.sample.grid{background-color:#fffefa;background-image:conic-gradient(#e9e7df 25%,transparent 0 50%,#e9e7df 0 75%,transparent 0);background-size:24px 24px}
+.canvas[data-bg="dark"],.sample.dark{background-color:#43362f}
+.canvas[data-bg="sage"],.sample.sage{background-color:#dce6c7}
+.canvas[data-bg="sage"]:before,.canvas[data-bg="dark"]:before{content:"";position:absolute;inset:0;pointer-events:none;z-index:-1;background:radial-gradient(circle,#3b3a161f 1px,transparent 1.4px) 50% 50%/20px 20px}
+.canvas[data-bg="dark"]:before{background-image:radial-gradient(circle,#fff3c519 1px,transparent 1.4px)}
+.bar{position:absolute;inset:18px 20px auto}
+.sample{height:23px;width:23px;border-radius:50%;border:1px solid #78614842}
+.sample.grid{background-size:10px 10px}
+.sample[aria-pressed="true"]{box-shadow:0 0 0 2px var(--sheet),0 0 0 4px #583e2e}
+.backgrounds,output{display:inline-flex;align-items:center;background:var(--sheet);box-shadow:0 1px 3px #2f210c0c;border-radius:99px;padding:9px 12px;gap:13px}
+output{font-size:13px;letter-spacing:.01em;font-weight:700;font-variant-numeric:tabular-nums;padding:8px 14px}
+#art{display:grid;place-items:center;height:clamp(340px,52vh,580px);padding:70px 7% 54px;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#art svg{height:100%;width:100%;object-fit:contain}
+.card{background:var(--sheet);border:1px solid var(--line);border-radius:var(--round);padding:22px;box-shadow:0 3px 6px #47331203}
+.card section+section{margin-top:20px;border-top:1px solid var(--line);padding-top:20px}
+.reset{color:var(--muted);font-size:13px;padding:4px}
+.reset:hover{color:var(--red)}
+#presets{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:12px}
+.preset{grid-template-columns:minmax(0,1fr);justify-items:center;background:var(--sheet);border:1px solid var(--line);border-radius:15px;display:grid;grid-template-rows:52px auto;padding:14px 8px 12px;gap:8px;min-width:0;font-size:13px;white-space:normal;overflow-wrap:anywhere}
+.preset[aria-pressed="true"]{background:#fff4e3;border-color:var(--red);box-shadow:inset 0 0 0 1px var(--red);color:var(--red)}
+.preset svg{width:100%;height:52px;max-width:114px}
+.preset span{align-self:start;text-align:center}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+label{display:block;font-size:13px;font-weight:700}
+label small{color:var(--muted);font-weight:500;font-size:12px}
+.input{display:flex;align-items:center;gap:3px;padding:0 10px 0 12px;border:1px solid var(--line);background:#fffefb;border-radius:10px}
+.input:focus-within{border-color:var(--focus);box-shadow:0 0 0 2px #bf69491c}
+.input span{font-size:12px;color:var(--muted);font-weight:500}
+input[type=number]{border:0;outline:0;width:100%;height:41px;min-width:0;font-size:15px;background:none;font-variant-numeric:tabular-nums;padding:0}
+.fields .input{margin-top:6px}
+.input:has(input[readonly]){background:#f4f1e9;color:var(--muted)}
+.stroke{display:grid;grid-template-columns:1fr 98px;align-items:center;gap:12px;font-size:13px}
+.stroke .input{width:98px}
+.stroke .input input{height:36px}
+.toggle{display:flex;align-items:center;justify-content:space-between;margin-top:14px;cursor:pointer}
+.toggle input{appearance:none;background:#d6cfc1;margin:0;width:42px;height:25px;border-radius:22px;padding:3px;cursor:pointer}
+.toggle input::before{display:block;content:"";height:19px;width:19px;border-radius:50%;background:white;box-shadow:0 1px 3px #33231833}
+.toggle input:checked{background:var(--red)}
+.toggle input:checked::before{transform:translateX(17px)}
+#groove{margin-top:10px;font-size:13px;color:var(--muted)}
+#groove summary{cursor:pointer;font-weight:650}
+#groove label{display:grid;grid-template-columns:60px 1fr 64px;align-items:center;gap:8px;margin-top:10px;color:var(--ink)}
+#groove input{margin:0;width:100%;accent-color:var(--red);cursor:pointer}
+#groove span{text-align:right;font-variant-numeric:tabular-nums;font-weight:500}
+#colors{display:grid;gap:9px;margin-top:14px}
+.color{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:13px}
+.picker{display:flex;align-items:center;border-radius:9px;background:#f6f3eb;gap:8px;padding:4px 8px 4px 4px}
+.swatch{position:relative;width:27px;height:27px;border-radius:7px;overflow:hidden;box-shadow:inset 0 0 0 1px #391c1010}
+.swatch:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
+input[type=color]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.hex{border:0;background:none;font:600 13px/1.6 Consolas,monospace;letter-spacing:.01em;width:65px;text-transform:uppercase}
+[hidden]{display:none!important}
+#status{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);max-width:90%;background:#38271f;color:#fff;padding:12px 20px;border-radius:12px;z-index:3}
+@media(max-width:1000px){.workspace{grid-template-columns:minmax(0,1fr) 300px;gap:16px}.card{padding:18px}#presets{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:760px){
+ main{padding:18px 0 28px;width:92%}
+ header{flex-wrap:wrap;gap:14px;margin-bottom:16px}
+ h1{font-size:20px}
+ .brand>svg{width:41px;height:41px}
+ .workspace{grid-template-columns:100%}
+ .left{position:static;gap:16px}
+ #art{height:clamp(225px,35vh,340px);padding:61px 6% 32px}
+ .bar{inset:12px 12px auto}
+ .canvas{border-radius:18px}
+ .preset{grid-template-rows:40px auto;padding:10px 5px;gap:5px}
+ .preset svg{height:40px}
+ #presets{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 0 7px;scrollbar-width:thin}
+ .preset{flex:0 0 104px;scroll-snap-align:start}
+ .card{padding:20px}
+ .input input[type=number],.hex{font-size:16px}
+ .hex{width:79px}
+ .swatch{height:32px;width:32px}
+}
+@media(max-width:540px){.actions{width:100%}.actions>.btn{flex:1}.export{flex:1.5}.export button{flex:1;padding:0 10px}.btn{padding:0 10px}.export select{padding:0 6px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="brand">
+  <svg aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="332" height="332" viewBox="0 0 332 332">
+<g transform="scale(1 1) translate(0 0)">
+  <g>
+    <rect fill="#251310" x="0" y="0" width="332" height="332" rx="166"/>
+  </g>
+  <g>
+    <rect fill="#4D1710" x="27" y="27" width="278" height="278" rx="139"/>
+    <path fill="#923E2D" d="M159 279H210.48L200.75 300.552Q182.68 305 166 305H162Z"/>
+  </g>
+  <g>
+    <path fill="#923E2D" d="M166 27H166A139 139 0 0 1 305 166V166A139 119 0 0 1 166 285H166A139 119 0 0 1 27 166V166A139 139 0 0 1 166 27Z"/>
+  </g>
+  <g>
+    <path fill="none" stroke="#CF7F53" stroke-width="8.5" stroke-linecap="round" stroke-linejoin="round" d="M38.564 213.521A139 119 0 0 0 115.735 276.947M139.749 282.859A139 119 0 0 0 166 285H166A139 119 0 0 0 270.428 244.538"/>
+    <circle fill="#CF7F53" cx="281.75" cy="231.887" r="3.8"/>
+    <circle fill="#CF7F53" cx="288.805" cy="221.746" r="2.9"/>
+  </g>
+</g>
+</svg>
+
+  <div><small>WE GROW PEAS</small><h1>나무 UI 편집기</h1></div>
+ </div>
+ <div class="actions">
+  <button id="saveSvg" class="btn"><svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2V13M5 8L10 13L15 8M3 14V17H17V14"/></svg>SVG 저장</button>
+  <div class="export"><select id="scale" aria-label="PNG 저장 배율"><option value="1">1×</option><option value="2">2×</option><option value="3">3×</option><option value="4">4×</option></select><button id="savePng" title="투명 배경으로 저장">PNG 저장</button></div>
+ </div>
+</header>
+<div class="workspace">
+ <div class="left">
+  <div class="canvas" data-bg="sage">
+   <div class="bar">
+    <div class="backgrounds" role="group" aria-label="미리보기 배경">
+     <button data-background="sage" aria-label="연녹색" title="연녹색" class="sample sage" aria-pressed="true"></button>
+     <button data-background="grid" aria-label="투명 격자" title="투명 격자" class="sample grid" aria-pressed="false"></button>
+     <button data-background="dark" aria-label="어두운 갈색" title="어두운 갈색" class="sample dark" aria-pressed="false"></button>
+    </div>
+    <output id="size" aria-label="최종 크기"></output>
+   </div>
+   <div id="art" role="img" aria-label="나무 UI 미리보기"></div>
+  </div>
+  <section><h2>프리셋</h2><div id="presets"></div></section>
+ </div>
+ <aside class="card">
+  <section>
+   <div class="row"><h2 id="presetTitle">타임바</h2>
+   <button id="reset" class="reset"><svg aria-hidden="true" viewBox="0 0 20 20" width="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7A7 7 0 1 1 4 13M4 2V7H9"/></svg>초기화</button></div>
+   <div class="fields">
+    <label>몸통 너비<span class="input"><input id="w" type="number" min="8" max="16384" step="1" inputmode="numeric"><span>px</span></span></label>
+    <label>몸통 높이<span class="input"><input id="h" type="number" min="8" max="16384" step="1" inputmode="numeric"><span>px</span></span></label>
+   </div>
+   <div class="stroke"><label for="stroke">외곽선 두께</label><span class="input"><input id="stroke" type="number" min="1" step="any" inputmode="decimal"><span>px</span></span></div>
+   <label class="toggle" id="autoRow">크기에 맞춰 선 굵기 조절<input type="checkbox" role="switch" id="auto" checked></label>
+   <label class="toggle" id="ropeRow">밧줄<input type="checkbox" role="switch" id="ropes"></label>
+   <label class="toggle" id="recessRow">슬라이더 음각<input type="checkbox" role="switch" id="recess" checked></label>
+   <details id="groove">
+    <summary>홈 세부 조정</summary>
+    <label>시작 위치<input type="range" id="start" min="170" max="320"><span id="startPx"></span></label>
+    <label>여백<input type="range" id="inset" min="14" max="38"><span id="insetPx"></span></label>
+    <label>그림자<input type="range" id="shade" min="5" max="28"><span id="shadePx"></span></label>
+   </details>
+   <label class="toggle" id="padRow">Unity 원본 여백<input type="checkbox" role="switch" id="pad"></label>
+  </section>
+  <section><h2>색상</h2><div id="colors"></div></section>
+ </aside>
+</div>
+</main>
+<div id="status" role="status" hidden></div>
+<script id="wood">
+const Wood = (() => {
+  const colors = {
+    ink:'#251310', face:'#923E2D', depth:'#4D1710', rim:'#CF7F53',
+    twist:'#AD704C', fiber:'#E19D5D', glint:'#F0CA95'
+  };
+  const presets = [
+    {id:'BG_TimeBar', title:'타임바', kind:'timer', w:1532, h:231, stroke:27, ropes:true, recess:true, start:236, inset:22, shade:16},
+    {id:'Round', title:'원형 버튼', kind:'round', w:332, h:332, stroke:27, ropes:false},
+    {id:'Pill', title:'긴 받침', kind:'pill', w:920, h:231, stroke:27, ropes:false},
+    {id:'Button', title:'사각 버튼', kind:'box', w:556, h:264, stroke:26, ropes:false},
+    {id:'Sign', title:'매달린 간판', kind:'box', w:900, h:342, stroke:25, ropes:true},
+    {id:'Panel', title:'패널', kind:'box', w:1080, h:668, stroke:24, ropes:false}
+  ];
+  const n = v => Math.round(v * 1000) / 1000;
+  const coords = d => d.replace(/-?\d+\.\d+(?:e[+-]?\d+)?/ig, x => n(Number(x)));
+  const path = (color,d) => '<path fill="'+color+'" d="'+coords(d)+'"/>';
+  const line = (color,w,d) => '<path fill="none" stroke="'+color+'" stroke-width="'+n(w)+'" stroke-linecap="round" stroke-linejoin="round" d="'+coords(d)+'"/>';
+  const dot = (color,x,y,r) => '<circle fill="'+color+'" cx="'+n(x)+'" cy="'+n(y)+'" r="'+n(r)+'"/>';
+  const rect = (color,x,y,w,h,r,opacity=1) => '<rect '+(opacity===1?'':'opacity="'+opacity+'" ')+'fill="'+color+'" x="'+n(x)+'" y="'+n(y)+'" width="'+n(w)+'" height="'+n(h)+'" rx="'+n(r)+'"/>';
+  function group(id,children,transform='') {
+    const tx = transform ? ' transform="'+transform+'"' : '';
+    return '<g id="'+id+'"'+tx+'>\n  '+children.join('\n').replaceAll('\n','\n  ')+'\n</g>';
+  }
+  const outline=27;
+  function rope(c,x,y,id) {
+    // A centered 2x stroke sits behind the opaque rope. Only the outer half is visible.
+    const contour='M8 37Q0 29 5 13C8 3 13 0 20 0C43 2 62 21 65 47Q65 53 62 56Q72 70 68 91Q73 107 71 140H2Q-1 121 3 105Q-2 87 5 70Q1 55 8 37Z';
+    const maskId=id+'-inside';
+    const details=[];
+    for (let i=0; i<4; i++) {
+      const y0=5+i*34;
+      details.push(path(c.fiber,'M18 '+y0+'c21 0 42 19 37 40q-1 3 -6 1l-11 -4q-6 -2 -5 1q-11 -5 -17 -16q-5 -10 2 -22Z'));
+      details.push(path(c.glint,'M26 '+(y0+9)+'q5 -5 10 1l7 7q3 4 -1 7l-2 3q-3 4 -8 0l-7 -8q-4 -5 1 -10Z'));
+    }
+    const layers=[
+      '<path fill="'+c.ink+'" stroke="'+c.ink+'" stroke-width="'+n(2*outline)+'" stroke-linejoin="round" d="'+contour+'"/>',
+      '<defs><clipPath id="'+maskId+'"><path d="'+contour+'"/></clipPath></defs>',
+      path(c.twist,contour),
+      '<g clip-path="url(#'+maskId+')">\n  '+details.join('\n  ')+'\n</g>'
+    ];
+    return group(id,layers,'translate('+n(x-36)+' '+n(y+outline)+')');
+  }
+  function sliderRecess(c,W,{start:x,inset,shade}) {
+    // Measure from the exposed face, leaving extra space for the glints on the right cap.
+    const y=154+inset, h=308-154-2*inset, w=W-outline-inset-4-x;
+    // The floor shares the cap centers horizontally and touches the bottom of the cut.
+    return group('Slider-recess',[
+      rect(c.depth,x,y,w,h,h/2),
+      rect(c.face,x+shade/2,y+shade,w-shade,h-shade,(h-shade)/2,.54)
+    ]);
+  }
+  function timer(c,W,options) {
+    // Keep both ends fixed. Only the straight span and the highlights between them stretch.
+    const R=W-115, span=R-246;
+    const u=f=>246+span*f;
+    const top=127;
+    const parts=[];
+    if (options.ropes) {
+      const a=R-270;
+      parts.push(rope(c,270+a*.145,0,'Rope-left'),rope(c,270+a*.776,0,'Rope-right'));
+    }
+    parts.push(
+      group('Outline',[
+        path(c.ink,`M156 74C201 74 240 94 266 ${top}H${R}C${R+65} 127 ${W} 179 ${W} 243C${W} 308 ${R+65} 358 ${R} 358H271C243 390 201 406 156 406C65 406 0 335 0 246V235C0 146 69 74 156 74Z`)
+      ]),
+      group('Under-edge',[
+        path(c.depth,`M156 101C198 101 232 123 254 151Q257 154 262 154H${R}C${R+50} 154 ${W-27} 194 ${W-27} 243C${W-27} 292 ${R+50} 331 ${R} 331H262Q254 331 250 337C230 364 193 379 156 379C82 379 27 318 27 246V235C27 161 86 101 156 101Z`),
+        path(c.face,`M27 246L54 295L50 321Q28 287 27 246ZM166 343H196L192 374Q181 377 170 378ZM230 314L249 306L246 342L235 353Z`),
+        path(c.face,`M${u(.061)} 310H${u(.163)}L${u(.166)} 331H${u(.066)}ZM${u(.55)} 307H${u(.895)}L${u(.886)} 331H${u(.56)}ZM${R-36} 308H${R+13}L${R+8} 330.7Q${R+5} 331 ${R} 331H${R-31}Z`)
+      ]),
+      group('Face',[
+        path(c.face,`M156 101C198 101 232 123 254 151Q257 154 262 154H${R}C${R+50} 154 ${W-27} 194 ${W-27} 239C${W-27} 252 ${W-35} 256 ${W-42} 265C${W-61} 295 ${R+44} 312 ${R} 312H249Q245 312 242 315Q207 353 163 354C109 354 55 316 38 275Q31 262 27 246V235C27 161 86 101 156 101Z`)
+      ]),
+      group('Reflected-light',[
+        path(c.rim,'M38 277Q36 270 41 274Q61 317 114 343Q121 347 112 347Q61 330 38 277Z'),
+        line(c.rim,8.5,`M136 351Q197 365 241 316Q244 313 249 313H${u(.300)}M${u(.346)} 312H${R-Math.min(81,span*.17)}M${R-Math.min(34,span*.06)} 312H${R}Q${R+36} 312 ${W-56} 278`),
+        dot(c.rim,W-44,261,4),dot(c.rim,W-37,248,3)
+      ])
+    );
+    if (options.recess!==false) parts.push(sliderRecess(c,W,options));
+    return parts;
+  }
+  function plaque(c,W,H,kind,ropes) {
+    // Native units use an outline of 27. Keep the accent and the visible side proportional.
+    const o=outline, d=20, b=H-o, f=b-d, r=Math.min(W/2,H/2,kind==='box'?87:Infinity)-o;
+    const L=o+r, R=W-L, S=R-L;
+    const parts=[];
+    if (ropes) {
+      const x=Math.max(L, W*.245);
+      if (W-2*x<72+2*outline+18) parts.push(rope(c,W/2,-127,'Rope-center'));
+      else parts.push(rope(c,x,-127,'Rope-left'),rope(c,W-x,-127,'Rope-right'));
+    }
+    // Trace the lower corners as circular arcs. The same construction works at S = 0.
+    const block=(a,z)=>path(c.face,`M${a} ${f-4}H${z}L${z-4} ${b}H${a+4}Z`);
+    let blocks=[];
+    if (S>=140) {
+      blocks=[block(L+S*.03,L+S*.2),block(L+S*.58,L+S*.89)];
+    } else if (S>=44) {
+      blocks=[block(L+S*.13,L+S*.75)];
+    } else {
+      blocks=[path(c.face,`M${L-7} ${f-6}H${R+r*.32}L${R+r*.25} ${b-r*.032}Q${R+r*.12} ${b} ${R} ${b}H${L-4}Z`)];
+    }
+    parts.push(
+      group('Outline',[rect(c.ink,0,0,W,H,r+o)]),
+      group('Under-edge',[rect(c.depth,o,o,W-2*o,H-2*o,r),...blocks]),
+      group('Face',[path(c.face,`M${L} ${o}H${R}A${r} ${r} 0 0 1 ${W-o} ${L}V${b-r}A${r} ${r-d} 0 0 1 ${R} ${f}H${L}A${r} ${r-d} 0 0 1 ${o} ${b-r}V${L}A${r} ${r} 0 0 1 ${L} ${o}Z`)])
+    );
+    const a=(side,t)=>[(side<0?L:R)+side*r*Math.sin(t), b-r+(r-d)*Math.cos(t)];
+    const A=(side,t)=>a(side,t).join(' ');
+    const bend=(side,t)=>'A'+r+' '+(r-d)+' 0 0 0 '+A(side,t);
+    const split=S>175;
+    const light=split
+      ? `M${A(-1,1.03)}${bend(-1,0)}H${L+S*.27}M${L+S*.34} ${f}H${R-S*.12}M${R-S*.06} ${f}H${R}${bend(1,.86)}`
+      : `M${A(-1,1.16)}${bend(-1,.37)}M${A(-1,.19)}${bend(-1,0)}H${R}${bend(1,.85)}`;
+    const pitch=Math.min(.325,16/(r-d*.5));
+    parts.push(group('Reflected-light',[
+      line(c.rim,8.5,light),dot(c.rim,...a(1,.86+pitch),3.8),dot(c.rim,...a(1,.86+pitch*1.8),2.9)
+    ]));
+    return parts;
+  }
+
+  function draw(options=presets[0]) {
+    const {kind,ropes}=options;
+    const c={...colors,...options.colors};
+    const h=Math.round(options.h), w=kind==='round'?h:Math.round(options.w);
+    const isTimer=kind==='timer';
+    const scale=isTimer?h/231:Math.min(options.stroke,Math.min(w,h)*.16)/outline;
+    const W=w/scale, H=h/scale;
+    const top=isTimer?(ropes?0:74):(ropes?-127:0);
+    const height=Math.round(((isTimer?406:H)-top)*scale);
+    const layers=isTimer?timer(c,W,{...presets[0],...options}):plaque(c,W,H,kind,ropes);
+    const yScale=height/((isTimer?406:H)-top);
+    const tx='scale('+Number(scale.toFixed(8))+' '+Number(yScale.toFixed(8))+') translate(0 '+(-top)+')';
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+height+'" viewBox="0 0 '+w+' '+height+'">\n'+
+      group('Wood',layers,tx)+'\n</svg>\n';
+    return {svg,width:w,height};
+  }
+  function padded(result,ropes) {
+    const box='width="2048" height="1024" viewBox="-206 '+(ropes?-186:-260)+' 2048 1024"';
+    return {width:2048,height:1024,svg:result.svg.replace(/width="\d+" height="\d+" viewBox="[^"]+"/,box)};
+  }
+  return {colors,presets,draw,padded};
+})();
+
+
+</script>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id);
+const names={ink:'나무·밧줄 외곽선',face:'나무 앞면',depth:'나무 옆면',rim:'아래쪽 빛',twist:'밧줄 안쪽 선',fiber:'밧줄 바탕',glint:'밧줄 빛'};
+const original={...Wood.colors}, presets=Wood.presets;
+let state, selected=0, palette, result, toast;
+function message(text){
+  $('status').textContent=text;$('status').hidden=false;clearTimeout(toast);
+  toast=setTimeout(()=>$('status').hidden=true,3500);
+}
+// Clip paths need distinct IDs in the main preview and every thumbnail.
+function preview(svg,prefix){
+  return svg.replaceAll('id="','id="'+prefix+'-').replaceAll('url(#','url(#'+prefix+'-');
+}
+function refresh(){
+  $('groove').hidden=state.kind!=='timer'||!state.recess;
+  if(!$('groove').hidden){
+    for(const key of ['start','inset','shade']){
+      $(key).value=state[key];
+      const px=+(state[key]*state.h/231).toFixed(1)+' px';
+      $(key+'Px').textContent=px;
+      $(key).setAttribute('aria-valuetext',px);
+    }
+  }
+  result=Wood.draw({...state,colors:{...palette}});
+  const canPad=state.kind==='timer'&&state.w===1532&&state.h===231;
+  $('padRow').hidden=!canPad;
+  if(!canPad)$('pad').checked=false;
+  if(canPad&&$('pad').checked)result=Wood.padded(result,state.ropes);
+  $('art').innerHTML=preview(result.svg,'preview');
+  $('art').setAttribute('aria-label',state.title+' 미리보기');
+  $('size').textContent=result.width+' × '+result.height+' px';
+  pngSize();
+  for(const [i,b] of Array.from($('presets').children).entries()){
+    const thumb=preview(Wood.draw({...presets[i],colors:palette}).svg,'preset-'+i);
+    b.querySelector('svg').innerHTML=thumb.replace(/^<svg[^>]*>|<\/svg>\s*$/g,'');
+  }
+}
+function pngSize(){
+  const scale=Number($('scale').value);
+  $('savePng').title='투명 PNG · '+Math.round(result.width*scale)+' × '+Math.round(result.height*scale)+' px';
+}
+function sync(){
+  const timer=state.kind==='timer';
+  $('w').value=state.w;$('h').value=state.h;
+  $('stroke').value=+state.stroke.toFixed(3);$('stroke').readOnly=timer;
+  $('stroke').max=Math.min(state.w,state.h)*.16;
+  $('autoRow').hidden=timer;
+  $('ropes').checked=!!state.ropes;
+  $('recessRow').hidden=!timer;
+  $('recess').checked=timer && state.recess;
+  refresh();
+}
+function choose(i,reset=false){
+  selected=i;
+  state={...presets[i]};$('auto').checked=true;$('pad').checked=false;
+  if(reset||!palette)palette={...original};
+  $('presetTitle').textContent=state.title;
+  Array.from($('presets').children).forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+  for(const k of Object.keys(names))swatch(k,palette[k]);
+  sync();
+}
+function edit(key){
+  const el=$(key),v=el.valueAsNumber;
+  if(!Number.isFinite(v)||v<=0){sync();return}
+  if(key==='stroke'&&state.kind!=='timer'){state.stroke=v;$('auto').checked=false;}
+  if(key==='w'||key==='h'){
+    state[key]=Math.max(8,Math.min(16384,Math.round(v)));
+    if (state.kind==='timer') {
+      state.h=Math.min(state.h,6301);
+      if(key==='w' && state.w<2.6*state.h)state.h=Math.max(8,Math.floor(state.w/2.6));
+    }
+    if(state.kind==='round')state.h=state.w=state[key];
+    if(state.kind==='pill'){
+      if(key==='w')state.h=Math.min(state.w,state.h);
+      else state.w=Math.max(state.w,state.h);
+    }
+    if(state.kind==='timer')state.w=Math.max(state.w,Math.ceil(state.h*2.6));
+  }
+  if ($('auto').checked) {
+    const p=presets[selected];
+    state.stroke=Math.min(state.w,state.h)*p.stroke/Math.min(p.w,p.h);
+  }
+  state.stroke=state.kind==='timer'?state.h*27/231:Math.max(1,Math.min(state.stroke,Math.min(state.w,state.h)*.16));
+  sync();
+}
+function swatch(k,c){
+  palette[k]=c;
+  $(k).value=c;$(k).parentElement.style.backgroundColor=c;
+  $(k+'Hex').value=c.toUpperCase();
+}
+for(const [k,label] of Object.entries(names)){
+  const row=document.createElement('div');row.className='color';
+  row.innerHTML='<label for="'+k+'">'+label+'</label><div class="picker"><div class="swatch"><input id="'+k+'" type="color"></div><input class="hex" aria-label="'+label+' HEX" id="'+k+'Hex" spellcheck="false" maxlength="7"></div>';
+  $('colors').append(row);
+  $(k).addEventListener('input',e=>{swatch(k,e.target.value);refresh()});
+  const hex=$(k+'Hex');
+  hex.onfocus=()=>hex.select();
+  hex.onchange=()=>{
+    const value=hex.value.trim().replace(/^#/,'');
+    swatch(k,/^[0-9a-f]{6}$/i.test(value)?'#'+value:palette[k]);
+    refresh();
+  };
+}
+for(const [i,p] of presets.entries()){
+  const b=document.createElement('button');b.className='preset';
+  b.innerHTML=preview(Wood.draw(p).svg,'preset-'+i);
+
+  b.querySelector('svg').setAttribute('aria-hidden','true');
+  const title=document.createElement('span');title.textContent=p.title;b.append(title);
+  b.onclick=()=>{choose(i);b.scrollIntoView({block:'nearest',inline:'nearest'})};
+  $('presets').append(b);
+}
+for(const key of ['w','h','stroke'])$(key).onchange=()=>edit(key);
+for(const key of ['start','inset','shade'])$(key).oninput=()=>{
+  state[key]=$(key).valueAsNumber;
+  refresh();
+};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number],.hex'))e.target.blur()});
+$('auto').onchange=()=>edit('h');
+$('recess').onchange=()=>{state.recess=$('recess').checked;refresh()};
+$('pad').onchange=refresh;
+$('ropes').onchange=()=>{state.ropes=$('ropes').checked;refresh()};
+$('reset').onclick=()=>choose(selected,true);
+$('scale').onchange=pngSize;
+const backgrounds=document.querySelectorAll('[data-background]');
+backgrounds.forEach(b=>b.onclick=()=>{
+  document.querySelector('.canvas').dataset.bg=b.dataset.background;
+  backgrounds.forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
+});
+function download(blob,name){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+}
+const svgBlob=()=>new Blob([result.svg],{type:'image/svg+xml;charset=utf-8'});
+$('saveSvg').onclick=()=>download(svgBlob(),state.id+'.svg');
+$('savePng').onclick=async()=>{
+  const s=Number($('scale').value),w=Math.round(result.width*s),h=Math.round(result.height*s);
+  const name=state.id+(s===1?'':'@'+s+'x')+'.png';
+  if(w>16384||h>16384||w*h>64000000){message('이미지가 너무 큽니다. 크기나 저장 배율을 줄여 주세요.');return}
+  const source=result.svg.replace(/width="\d+" height="\d+"/,'width="'+w+'" height="'+h+'"');
+  const url=URL.createObjectURL(new Blob([source],{type:'image/svg+xml;charset=utf-8'}));
+  $('savePng').disabled=true;
+  try{
+    const im=new Image();
+    await new Promise((ok,fail)=>{im.onload=ok;im.onerror=fail;im.src=url});
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    c.getContext('2d').drawImage(im,0,0,w,h);
+    const blob=await new Promise(ok=>c.toBlob(ok,'image/png'));
+    if(!blob)throw new Error();
+    download(blob,name);
+  }catch{message('PNG를 저장하지 못했습니다. 크기나 배율을 확인해 주세요.')}
+  finally{URL.revokeObjectURL(url);$('savePng').disabled=false}
+};
+choose(0);
+})();
+</script>
+</body>
+</html>

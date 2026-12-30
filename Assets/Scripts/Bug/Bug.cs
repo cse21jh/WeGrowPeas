@@ -65,6 +65,7 @@ public class Bug : MonoBehaviour, IBug
     private SpriteRenderer[] childSpriteRenderers;
     private Material[] childMaterials;
     [SerializeField] private GameObject vanishEffect;
+    private RoachSpineView roach;
 
 
 
@@ -89,7 +90,7 @@ public class Bug : MonoBehaviour, IBug
         {
             childMaterials[i] = childSpriteRenderers[i].material;
         }
-        //Debug.Log(childMaterials.Length);
+        roach = RoachSpineView.TryCreate(transform);
 
         float mul = ModManager.Instance
         ? ModManager.Instance.GetMul(StatId.BugSpeedMul, -1)
@@ -98,6 +99,12 @@ public class Bug : MonoBehaviour, IBug
         Motion = new BugMotion(Move, speed, StopsToEat) { Position = transform.position };
 
         InitBug();
+    }
+
+    private void LateUpdate()
+    {
+        if (!isDie && roach != null)
+            roach.Tick(Time.deltaTime, Motion.IsEating, IsAsleep || isHit);
     }
 
     /// <summary>소환한 직후(Start 전)에 부른다. 경고 없이 낮에 벌레가 나타나는 자리에 잠든 채로 나타난다.</summary>
@@ -228,6 +235,7 @@ public class Bug : MonoBehaviour, IBug
 
     protected virtual void OnDestroy()
     {
+        roach?.Release();
         HideWarningSign();
         HideSleepEffect();
     }
@@ -290,7 +298,7 @@ public class Bug : MonoBehaviour, IBug
             HideWarningSign();
             HideSleepEffect();
             BugRules.Reward(this, gold);
-            yield return StartCoroutine(Vanish());
+            yield return StartCoroutine(Vanish(caught: true));
             Destroy(this.gameObject);
         }
     }
@@ -309,7 +317,7 @@ public class Bug : MonoBehaviour, IBug
 
     private IEnumerator VanishThenDestroy()
     {
-        yield return StartCoroutine(Vanish());
+        yield return StartCoroutine(Vanish(caught: false));
         Destroy(gameObject);
     }
 
@@ -338,24 +346,32 @@ public class Bug : MonoBehaviour, IBug
         }
     }
 
-    private IEnumerator Vanish()
+    private void PlayVanishEffect()
     {
         ParticlePrefab effect = Instantiate(vanishEffect, transform.position, Quaternion.identity).GetComponent<ParticlePrefab>();
         effect.PlayEffect();
+    }
 
+    private IEnumerator Vanish(bool caught)
+    {
+        // Preserve the existing removal and tutorial timing. A caught roach
+        // pops during that interval. Morning still uses the quiet dissolve.
+        bool pop = caught && roach != null && roach.IsVisible;
+        if (!pop) PlayVanishEffect();
         float elapsedTime = 0f;
         while (elapsedTime < dissolveDuration)
         {
             elapsedTime += Time.deltaTime;
-
-            float lerpedDissolve = Mathf.Lerp(0f, 1.1f, elapsedTime / dissolveDuration);
-
-            for (int i = 0; i < childMaterials.Length; i++)
+            if (pop)
             {
-                childMaterials[i].SetFloat(ShaderProps.DissolveAmount, lerpedDissolve);
+                roach.Catch(elapsedTime);
             }
-
-
+            else
+            {
+                float lerpedDissolve = Mathf.Lerp(0f, 1.1f, elapsedTime / dissolveDuration);
+                for (int i = 0; i < childMaterials.Length; i++)
+                    childMaterials[i].SetFloat(ShaderProps.DissolveAmount, lerpedDissolve);
+            }
             yield return null;
         }
     }

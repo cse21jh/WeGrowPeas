@@ -36,6 +36,36 @@ Shader "Custom/2D/GrassChunkSwayEffect"
             Pass replace
         }
 
+        HLSLINCLUDE
+        // World-space leading edge, drying progress and active mask, supplied per patch.
+        float4 _FloodWake;
+
+        float FloodBend(inout float3 p, float sway, float2 world, float4 blade)
+        {
+            float wet = 0;
+            if (_FloodWake.z > 0)
+            {
+                float arrival = smoothstep(-.8, 2.6, world.x - _FloodWake.x);
+                float phase = blade.x;
+                float patch = .5 + .5*sin(world.x*1.45 + world.y*1.12 + .35*sin(phase));
+                float recover = smoothstep(.09 + .18*patch, .78 + .21*patch, _FloodWake.y);
+                wet = arrival * (1-recover);
+                float height = saturate(blade.z);
+                float pressure = wet * (.94 + .08*sin(phase) + .09*patch);
+                // A pinned root and a curved stem. The tip loses height as it leans.
+                p.x -= pressure * height * (.46 + .54*height);
+                p.y -= .41 * pressure * pressure * height * height;
+            }
+            p.x += sway * (1-.88*wet);
+            return wet;
+        }
+
+        half3 WetGrassTint(half3 rgb, half wet)
+        {
+            return rgb * lerp(half3(1,1,1), half3(.55,.70,.78), wet);
+        }
+        ENDHLSL
+
         Pass
         {
             Tags { "LightMode" = "Universal2D" }
@@ -67,7 +97,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
             struct Varyings
             {
                 COMMON_2D_LIT_OUTPUTS
-                float2 grassUV : TEXCOORD7;
+                float3 grassUV : TEXCOORD7;
             };
 
             float4 _White;
@@ -116,7 +146,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                 return lerp(x0, x1, smoothF.y) + 0.5;
             }
 
-            float3 ApplyGrassSway(float3 positionOS, float4 custom)
+            float3 ApplyGrassSway(float3 positionOS, float4 custom, out float wet)
             {
                 float phase = custom.x;
                 float strength = custom.y;
@@ -140,7 +170,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                            * heightMask
                            * strength;
 
-                positionOS.x += sway;
+                wet = FloodBend(positionOS, sway, positionWS.xy, custom);
 
                 return positionOS;
             }
@@ -245,16 +275,18 @@ Shader "Custom/2D/GrassChunkSwayEffect"
 
             Varyings LitVertex(Attributes input)
             {
-                input.positionOS = ApplyGrassSway(input.positionOS, input.custom);
+                float wet;
+                input.positionOS = ApplyGrassSway(input.positionOS, input.custom, wet);
                 Varyings output = CommonLitVertex(input);
-                output.grassUV = input.uv;
+                output.grassUV = float3(input.uv, wet);
                 return output;
             }
 
             half4 LitFragment(Varyings input) : SV_Target
             {
                 half4 litColor = CommonLitFragment(input, _White);
-                litColor = ApplyGrassSurfaceEffects(litColor, input.grassUV);
+                litColor = ApplyGrassSurfaceEffects(litColor, input.grassUV.xy);
+                litColor.rgb = WetGrassTint(litColor.rgb, input.grassUV.z);
                 // 거의 투명한 픽셀은 버린다. 안 버리면 풀잎 사각형의 투명한 부분도 스텐실을 덮어써서,
                 // 장식품이 기록해 둔 "겨울 눈 덮개 빼기" 표시(DecorationSnowStencil)를 지운다. 보이는 모습은 같다.
                 clip(litColor.a - 0.05);
@@ -291,7 +323,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
             struct Varyings
             {
                 COMMON_2D_NORMALS_OUTPUTS
-                float2 grassUV : TEXCOORD7;
+                float3 grassUV : TEXCOORD7;
             };
 
             float4 _White;
@@ -340,7 +372,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                 return lerp(x0, x1, smoothF.y) + 0.5;
             }
 
-            float3 ApplyGrassSway(float3 positionOS, float4 custom)
+            float3 ApplyGrassSway(float3 positionOS, float4 custom, out float wet)
             {
                 float phase = custom.x;
                 float strength = custom.y;
@@ -364,7 +396,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                            * heightMask
                            * strength;
 
-                positionOS.x += sway;
+                wet = FloodBend(positionOS, sway, positionWS.xy, custom);
 
                 return positionOS;
             }
@@ -469,9 +501,10 @@ Shader "Custom/2D/GrassChunkSwayEffect"
 
             Varyings NormalsRenderingVertex(Attributes input)
             {
-                input.positionOS = ApplyGrassSway(input.positionOS, input.custom);
+                float wet;
+                input.positionOS = ApplyGrassSway(input.positionOS, input.custom, wet);
                 Varyings output = CommonNormalsVertex(input);
-                output.grassUV = input.uv;
+                output.grassUV = float3(input.uv, wet);
                 return output;
             }
 
@@ -481,9 +514,9 @@ Shader "Custom/2D/GrassChunkSwayEffect"
 
                 float visibleMask;
                 float outlineMask;
-                GetGrassDissolveMasks(input.grassUV, visibleMask, outlineMask);
+                GetGrassDissolveMasks(input.grassUV.xy, visibleMask, outlineMask);
 
-                half4 baseSample = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.grassUV);
+                half4 baseSample = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.grassUV.xy);
                 visibleMask *= step(0.001, baseSample.a);
 
                 normalColor.a *= visibleMask;
@@ -520,7 +553,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
             struct Varyings
             {
                 COMMON_2D_OUTPUTS
-                float2 grassUV : TEXCOORD7;
+                float3 grassUV : TEXCOORD7;
             };
 
             float4 _White;
@@ -569,7 +602,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                 return lerp(x0, x1, smoothF.y) + 0.5;
             }
 
-            float3 ApplyGrassSway(float3 positionOS, float4 custom)
+            float3 ApplyGrassSway(float3 positionOS, float4 custom, out float wet)
             {
                 float phase = custom.x;
                 float strength = custom.y;
@@ -593,7 +626,7 @@ Shader "Custom/2D/GrassChunkSwayEffect"
                            * heightMask
                            * strength;
 
-                positionOS.x += sway;
+                wet = FloodBend(positionOS, sway, positionWS.xy, custom);
 
                 return positionOS;
             }
@@ -698,16 +731,18 @@ Shader "Custom/2D/GrassChunkSwayEffect"
 
             Varyings UnlitVertex(Attributes input)
             {
-                input.positionOS = ApplyGrassSway(input.positionOS, input.custom);
+                float wet;
+                input.positionOS = ApplyGrassSway(input.positionOS, input.custom, wet);
                 Varyings output = CommonUnlitVertex(input);
-                output.grassUV = input.uv;
+                output.grassUV = float3(input.uv, wet);
                 return output;
             }
 
             half4 UnlitFragment(Varyings input) : SV_Target
             {
                 half4 unlitColor = CommonUnlitFragment(input, _White);
-                unlitColor = ApplyGrassSurfaceEffects(unlitColor, input.grassUV);
+                unlitColor = ApplyGrassSurfaceEffects(unlitColor, input.grassUV.xy);
+                unlitColor.rgb = WetGrassTint(unlitColor.rgb, input.grassUV.z);
                 clip(unlitColor.a - 0.05); // LitFragment와 같은 이유
                 return unlitColor;
             }

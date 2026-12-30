@@ -62,6 +62,9 @@ namespace WeGrowPeas.SpineTest
                 desired.x = Mathf.Clamp(desired.x, -1, 1);
                 desired.y = Mathf.Clamp(desired.y, -1, 1);
             }
+            // The pea's root sits at the stake. Its two hanging pods retain their own swing.
+            var root = Skeleton.RootBone;
+            root.Rotation = root.Data.Rotation + FloodLean(23f);
             rig.PoseInteractive(seconds, dt, pointer, desired.x, desired.y);
         }
     }

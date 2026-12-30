@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 256 256">
+  <title>정원 바퀴벌레</title>
+  <defs>
+    <radialGradient id="shell" cx="139" cy="54" r="156" gradientUnits="userSpaceOnUse">
+      <stop offset=".12" stop-color="#1f1711"/>
+      <stop offset=".35" stop-color="#221a14"/>
+      <stop offset=".66" stop-color="#2d241d"/>
+      <stop offset="1" stop-color="#3c342e"/>
+    </radialGradient>
+    <linearGradient id="crease" x2="0" y2="1">
+      <stop offset=".35" stop-color="#100b08"/>
+      <stop offset="1" stop-color="#18120d"/>
+    </linearGradient>
+  </defs>
+  <g id="legs" fill="none" stroke="black" stroke-linecap="round" stroke-width="11">
+    <path id="rear-l" d="M82 85Q72 79 63 85"/>
+    <path id="rear-r" d="M180 82Q187 79 196 82"/>
+    <path id="mid-l" d="M78 122Q61 117 57 123"/>
+    <path id="mid-r" d="M187 113Q199 110 203 114"/>
+    <path id="front-l" d="M80 152Q68 148 62 156"/>
+    <path id="front-r" d="M183 147Q193 144 200 149"/>
+  </g>
+  <g id="body">
+    <ellipse cx="128.7" cy="124.1" rx="58.95" ry="87.45"/>
+    <ellipse cx="128.7" cy="124.1" rx="48.95" ry="77.45" fill="url(#shell)"/>
+    <path fill="url(#crease)" d="M119 48Q128 45 139 48C133 73 133 112 133 147Q157 147 175 151L173 158Q129 149 85 160L83 153Q105 148 126 147C125 104 125 68 119 48Z"/>
+  </g>
+  <g id="feelers" fill="none" stroke="#201b16" stroke-width="11" stroke-linecap="round">
+    <path id="feeler-l" d="M119 163C111 149 102 139 88 138"/>
+    <path id="feeler-r" d="M144 161Q158 140 178 138"/>
+  </g>
+  <g id="eyes" fill="white" stroke="#221912" stroke-width="1.8">
+    <circle id="eye-l" cx="117" cy="178.5" r="8.5"/>
+    <circle id="eye-r" cx="144.5" cy="178" r="8.5"/>
+  </g>
+</svg>

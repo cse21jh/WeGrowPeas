@@ -75,7 +75,7 @@ public static class PeaSpinePreview
         {
             ShowGarden(game.grid, peas[1]);
             game.StartCoroutine(WatchGardenKeys(game));
-            Debug.Log("[Spine] F6으로 눈 쌓임과 녹이기, F7로 식물별 동작을 확인하세요.");
+            Debug.Log("[Spine] F6은 눈, F7은 식물 동작, H는 홍수 미리보기입니다.");
         }
         SessionState.SetBool(Key + ".ready", true);
         game.StartCoroutine(WatchDayNightKey(game));
@@ -110,12 +110,27 @@ public static class PeaSpinePreview
         Place(PlantIds.Sprinkler, 22);
     }
 
+    // Use the shipping effect without resolving a wave or advancing the day.
+    public static bool PreviewFlood()
+    {
+        if (!EditorApplication.isPlaying || !SessionState.GetBool(Key + ".ready", false)
+            || !SessionState.GetBool(Key + ".all", false) || SceneManager.GetActiveScene().path != Garden)
+            return false;
+        var waves = GameManager.Instance.waveManager;
+        using var settings = new SerializedObject(waves);
+        var water = settings.FindProperty("floodEffect").objectReferenceValue as GameObject;
+        if (!water || water.activeSelf) return false;
+        waves.StartWave(5f, WaveType.Flood);
+        return true;
+    }
+
     private static IEnumerator WatchGardenKeys(GameManager game)
     {
         bool snowy = false;
         while (game)
         {
             yield return null;
+            if (Input.GetKeyDown(KeyCode.H)) PreviewFlood();
             bool toggle = Input.GetKeyDown(KeyCode.F6);
             bool animate = Input.GetKeyDown(KeyCode.F7);
             if (!toggle && !animate) continue;

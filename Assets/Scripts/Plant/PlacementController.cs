@@ -417,6 +417,7 @@ public class PlacementController : MonoBehaviour
 
     private Plant RaycastPlantUnderMouse()
     {
+        if (OwnedItemsBar.IsPointerOverBar()) return null;
         try
         {
             var cam = worldCamera != null ? worldCamera : Camera.main;

@@ -189,7 +189,7 @@ public class VcamManager : MonoBehaviour
 
         if (Input.GetMouseButtonDown(dragMouseButton))
         {
-            if (IsPointerOverPhoneUI())
+            if (IsPointerOverBlockingUI())
             {
                 return;
             }
@@ -242,7 +242,7 @@ public class VcamManager : MonoBehaviour
             return;
         }
 
-        if (IsPointerOverPhoneUI())
+        if (IsPointerOverBlockingUI())
         {
             return;
         }
@@ -492,8 +492,13 @@ public class VcamManager : MonoBehaviour
         }
     }
 
-    private bool IsPointerOverPhoneUI()
+    private bool IsPointerOverBlockingUI()
     {
+        if (OwnedItemsBar.IsPointerOverBar())
+        {
+            return true;
+        }
+
         if (!ignoreInputOnPhoneUI)
         {
             return false;

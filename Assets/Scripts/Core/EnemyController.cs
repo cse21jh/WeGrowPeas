@@ -316,6 +316,7 @@ public class EnemyController : MonoBehaviour
             grid.Gimmicks.Cancel(); // 강화 웨이브였다면 기믹도 함께 사라진다
             SetWaveSkipCountText();
             ShowNextWaveText();
+            GameEvents.RaiseItemActivated(nameof(TimeMachineItemData));
         }
 
         if (Waves.Skips <= 0)

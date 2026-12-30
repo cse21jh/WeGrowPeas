@@ -5331,7 +5331,7 @@ SpriteRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 7cea661f5cbfd004281c9fc677bdf62b, type: 2}
+  - {fileID: 2100000, guid: 455f684198c1f3c4c92cba3e639a0e41, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -17965,6 +17965,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 6073367713712365508}
+  - component: {fileID: 8160717239726019381}
   m_Layer: 0
   m_Name: WaveEffects
   m_TagString: Untagged
@@ -17995,6 +17996,24 @@ Transform:
   - {fileID: 4665088818146502910}
   m_Father: {fileID: 837346869582116645}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &8160717239726019381
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2336274282018600807}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2529f651d05f2534ba2d1040d397780c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  flood: {fileID: 4833750163102609616}
+  grassRoot: {fileID: 3563758235837804717}
+  garden: {fileID: 3042697699421035156}
+  puddles: {fileID: 2100000, guid: 969f0021171bd3343b8c139d7e6d2480, type: 2}
+  drySeconds: 6
+  shakeDistance: 0.065
 --- !u!1 &2438932894301548190
 GameObject:
   m_ObjectHideFlags: 0
@@ -40488,7 +40507,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &6181610320897336972
 Transform:
   m_ObjectHideFlags: 0

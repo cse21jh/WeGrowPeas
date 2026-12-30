@@ -175,6 +175,7 @@ public sealed class BugMotion
 
     public float Speed { get; }
     public Vector2 Position { get; set; }
+    internal bool IsEating => eating && stopsToEat && lureCell < 0;
     /// <summary>
     /// 화면 가장자리 네 곳(위, 오른쪽, 아래, 왼쪽) 가운데 한 곳의 바깥에 놓는다.
     /// 밤에 잠든 채로 나타나는 벌레도 같은 자리에 놓인다. 카메라나 UI에 맞춰 옮기지 않는다.

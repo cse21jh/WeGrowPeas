@@ -24,6 +24,21 @@ public static class GameEvents
     public static event Action<ItemData> OnShopBought;
     public static void RaiseShopBought(ItemData item) => OnShopBought?.Invoke(item);
 
+    /// <summary>아이템 효과가 실제로 발동했을 때 보낸다. 인자는 ItemData.PurchaseKey와 같은 에셋 이름이다.</summary>
+    public static event Action<string> OnItemActivated;
+    public static void RaiseItemActivated(string purchaseKey)
+    {
+        try
+        {
+            OnItemActivated?.Invoke(purchaseKey);
+        }
+        catch (Exception exception)
+        {
+            // 인벤토리 연출이 실패해도 진행 중인 판정은 계속한다.
+            Debug.LogException(exception);
+        }
+    }
+
     public static event Action OnDayPassedForRequest; //NoSellPea & remaining day check
     public static void RaiseDayPassedForRequest() => OnDayPassedForRequest?.Invoke();
 
@@ -136,6 +151,7 @@ public static class GameEvents
         OnPeaBreeded = null;
         OnPeaDied = null;
         OnShopBought = null;
+        OnItemActivated = null;
         OnDayPassedForRequest = null;
         OnQuestDayPassed = null;
         OnPeaSold = null;

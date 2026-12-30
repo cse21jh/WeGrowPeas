@@ -80,7 +80,15 @@ namespace WeGrowPeas.SpineTest
             float impulse = (velocity + 12f * error) / 17f;
             lean = target + decay * (error * cosine + impulse * sine);
             velocity = decay * (velocity * cosine - (12f * impulse + 17f * error) * sine);
-            brush.Rotation = lean;
+            float floodBend = kind switch
+            {
+                PlantKind.Sprinkler => 8f,
+                PlantKind.MoneyTree => 14f,
+                PlantKind.Nepenthes => 21f,
+                PlantKind.ChiliPepper => 26f,
+                _ => 23f
+            };
+            brush.Rotation = lean + FloodLean(floodBend);
 
             if (faces.Length > 0)
             {

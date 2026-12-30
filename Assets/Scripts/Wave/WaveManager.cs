@@ -189,20 +189,28 @@ public partial class WaveManager : MonoBehaviour
                 }
                 break;
             case WaveType.Flood:
-                floodEffect.transform.position = new Vector3(floodStartPosX, floodEffect.transform.position.y, floodEffect.transform.position.z);
+                Vector3 floodPosition = floodEffect.transform.position;
+                floodPosition.x = floodStartPosX;
+                floodEffect.transform.position = floodPosition;
                 floodEffect.SetActive(true);
-                Plant[] plants = FindObjectsByType<Plant>(FindObjectsSortMode.None);
-                foreach (var plant in plants)
+                // The water shader owns the crest. Keep the old foam only in
+                // scenes that still have the original flood renderer.
+                if (!floodEffect.GetComponentInParent<GardenFloodWake>())
                 {
-                    plant.PlayFoamEffect();
+                    foreach (var plant in FindObjectsByType<Plant>(FindObjectsSortMode.None))
+                        plant.PlayFoamEffect();
                 }
-                DOTween.To(() => floodEffect.transform.position.x, x => floodEffect.transform.position = new Vector3(x, floodEffect.transform.position.y, floodEffect.transform.position.z), floodEndPosX, waveDuration).SetEase(floodEase);
-
+                float duration = waveDuration;
+                // A skip shortens the loop without leaving a tween moving the
+                // hidden sprite or changing the last point the water reached.
                 t = 0f;
                 while (t < waveDuration)
                 {
                     t += Time.deltaTime;
                     yield return null;
+                    if (waveDuration <= 0f) break;
+                    floodPosition.x = DOVirtual.EasedValue(floodStartPosX, floodEndPosX, Mathf.Clamp01(t / duration), floodEase);
+                    floodEffect.transform.position = floodPosition;
                 }
                 floodEffect.SetActive(false);
                 break;

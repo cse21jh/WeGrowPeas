@@ -32,13 +32,6 @@ public class TimerUI : MonoBehaviour
     private string GetAlarmText()
         => alarmIsMandatory ? Loc.T("game.hud.check_message") : Loc.T("game.hud.check_phone");
 
-    // Start is called before the first frame update
-    void Start()
-    {
-        
-    }
-
-
     public void StartBreedingTimer()
     {
         if (countdownRoutine != null)
@@ -98,11 +91,17 @@ public class TimerUI : MonoBehaviour
     {
         if (countdownRoutine != null)
         {
-            textTimer.text = $"{maxBreedingTime}s";
-            breedTimerController.SetFill(0f);                       
-            textTimer.color = Color.black;
             StopCoroutine(countdownRoutine);
+            ShowElapsedTimer();
         }
+    }
+
+    private void ShowElapsedTimer()
+    {
+        bool continuous = breedTimerController.HasFlowingFill;
+        textTimer.text = continuous ? "0s" : $"{maxBreedingTime}s";
+        breedTimerController.SetFill(0f);
+        textTimer.color = continuous ? Color.white : Color.black;
     }
 
     // 밤이나 세금 압류 유예가 끝났다. 세던 중이면(유예 시간) 멈추고, 타임바는 다 지나간 모양으로 채운다.
@@ -121,7 +120,7 @@ public class TimerUI : MonoBehaviour
     {
         textTimer.text = $"{(int)GameManager.Instance.grid.Breeder.GetMaxBreedTimer()}s";
         breedTimerController.SetFill(1f);
-        textTimer.color = Color.black;
+        textTimer.color = breedTimerController.HasFlowingFill ? Color.white : Color.black;
     }
 
     public void UpdatePhoneMaxTimerCount()
@@ -134,6 +133,8 @@ public class TimerUI : MonoBehaviour
     private IEnumerator BreedingCountdown()
     {
         textTimer.color = Color.white;
+        bool continuous = breedTimerController.HasFlowingFill;
+        int shownSeconds = -1;
         
         if (GameManager.Instance?.grid != null)
         {
@@ -149,43 +150,36 @@ public class TimerUI : MonoBehaviour
             breedTimerController.SetFillImmediately(1f);
         }
 
-        while (true)
+        while (GameManager.Instance?.grid != null)
         {
-            if (GameManager.Instance.GetGameIsStopped())
+            // A wave switch can activate the bar while paused. Display the
+            // frozen clock immediately instead of the prefab's example text.
+            if (GameManager.Instance.GetGameIsStopped() && (!continuous || shownSeconds >= 0))
             {
                 yield return null;
                 continue;
             }
 
-            // Grid의 실제 breedTimer와 동기화
-            if (GameManager.Instance?.grid != null)
+            var breeder = GameManager.Instance.grid.Breeder;
+            float remaining = breeder.GetBreedTimer();
+            if (remaining <= 0)
             {
-                float currentTimer = GameManager.Instance.grid.Breeder.GetBreedTimer();
-                float currentMaxTimer = GameManager.Instance.grid.Breeder.GetMaxBreedTimer();
-                
-                if (currentTimer <= 0)
-                {
-                    break;
-                }
-
-                int timeLeft = Mathf.CeilToInt(currentTimer);
-                maxBreedingTime = Mathf.CeilToInt(currentMaxTimer);
-
-                if (timeLeft <= 10) textTimer.color = Color.red;
-                else textTimer.color = Color.white;
-
-                textTimer.text = $"{timeLeft}s";
-                
-                // 프로그레스바 계산: 현재 시간 / 최대 시간
-                float fillAmount = currentTimer / currentMaxTimer;
-                breedTimerController.SetFill(fillAmount);
-            }
-            else
-            {
+                if (continuous) ShowElapsedTimer();
                 break;
             }
-
-            yield return new WaitForSeconds(1f); // 더 부드러운 업데이트를 위해 0.1초마다
+            float duration = breeder.GetMaxBreedTimer();
+            maxBreedingTime = Mathf.CeilToInt(duration);
+            int timeLeft = Mathf.CeilToInt(remaining);
+            if (timeLeft != shownSeconds)
+            {
+                shownSeconds = timeLeft;
+                textTimer.color = timeLeft > 10 ? Color.white :
+                    continuous ? new Color32(255, 171, 133, 255) : Color.red;
+                textTimer.text = $"{timeLeft}s";
+            }
+            breedTimerController.SetCountdown(remaining, duration);
+            // The shader needs fractional seconds. Only rebuild the label on a tick.
+            yield return continuous ? null : new WaitForSeconds(1f);
         }
     }
 

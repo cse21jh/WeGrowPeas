@@ -94,6 +94,20 @@ namespace WeGrowPeas.SpineTest
         private Color32[] colors;
         private float seconds;
         private float dissolve;
+        private float floodPressure;
+
+        // Positive pressure pushes the upper stem to world left. A small negative
+        // value lets it spring past upright as the water releases it.
+        public void SetFloodLean(float pressure) => floodPressure = Mathf.Clamp(pressure, -.15f, 1f);
+
+        protected float FloodLean(float degrees)
+        {
+            if (floodPressure == 0f) return 0f;
+            float facing = Mathf.Sign(transform.TransformVector(Vector3.right).x);
+            return degrees * floodPressure * facing;
+        }
+
+        protected void OnDisable() => floodPressure = 0f;
 
         protected void Setup(string key, Vector3 origin, int order)
         {

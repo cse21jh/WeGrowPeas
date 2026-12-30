@@ -28,6 +28,7 @@ public sealed class GameDayWorld : IDayWorld
     {
         if (gold <= 0) return;
         game.economyManager.AddGold(gold);
+        GameEvents.RaiseItemActivated(nameof(CreditCardItemData));
         UIManager.Instance.Popup.ShowFloatingPopup(Loc.T("game.breed.card_refund", ("gold", gold)), 1);
     }
 

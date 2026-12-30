@@ -10,10 +10,11 @@ public class ClickRouter : MonoBehaviour
 
     /// <summary>
     /// 지금 누른 클릭이 밭(식물, 벌레)에 닿아도 되는가.
-    /// UI가 밭 입력을 막고 있거나, 열려 있는 폰 위를 누른 것이면 아니다.
+    /// UI가 입력을 막거나 열린 폰 또는 인벤토리 위를 누르면 밭에 전달하지 않는다.
     /// </summary>
     public bool CanPressFarm
-        => !IsBlockedByUI && !(PhoneManager.Instance != null && PhoneManager.Instance.IsPointerOverPhone);
+        => !IsBlockedByUI && !OwnedItemsBar.IsPointerOverBar()
+            && !(PhoneManager.Instance != null && PhoneManager.Instance.IsPointerOverPhone);
 
     private void Awake()
     {

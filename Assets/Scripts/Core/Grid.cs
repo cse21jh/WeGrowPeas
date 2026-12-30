@@ -443,6 +443,7 @@ public class Grid : MonoBehaviour, IBugTargets
 
     public int? GetGridIndexFromPosition(Vector3 screenPosition)
     {
+        if (OwnedItemsBar.ContainsScreenPoint(screenPosition)) return null;
         Vector3 worldPos = Camera.main.ScreenToWorldPoint(screenPosition);
         Vector2 worldPos2D = new Vector2(worldPos.x, worldPos.y);
 

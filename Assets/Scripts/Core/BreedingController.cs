@@ -292,6 +292,7 @@ public class BreedingController : MonoBehaviour
             // 교배 팝업은 인스턴스를 하나만 재사용하므로 쌍둥이는 플로팅 팝업으로만 알림
             UIManager.Instance.Popup.ShowFloatingPopup(Loc.T("game.breed.twins"), 1);
             CountBreed();
+            if (plant != null) GameEvents.RaiseItemActivated(nameof(TwinsItemData));
         }
         else if (UIManager.Instance != null && UIManager.Instance.ShowBreedPopupSetting &&
                  GameManager.Instance.Tutorial?.CanBreedDuringOpeningMessage != true)
@@ -477,6 +478,7 @@ public class BreedingController : MonoBehaviour
                     //GameManager.Instance.grid.Economy.AddGold(reward);
                     // AddGold에 로그가 있을 수 있으므로 여기서는 로그 생략하거나 필요시 추가
                     GameManager.Instance.grid.Economy.AddGold(reward);
+                    GameEvents.RaiseItemActivated(nameof(TimeIsGoldItemData));
                     Debug.Log($"[TimeIsGold] Success! Skipped. Remain: {breedTimer:F2}s, Level: {grid.Modifiers.TimeIsGoldLevel}, Reward: {reward}G");
                 }
             }
